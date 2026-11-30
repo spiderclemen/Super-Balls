@@ -1,0 +1,3502 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+    <title>Super Balls - Arcade 2D</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <link href="https://fonts.googleapis.com/css2?family=Orbitron:wght@500;700;900&family=Inter:wght@400;600;700;800&display=swap" rel="stylesheet">
+    <style>
+        * {
+            box-sizing: border-box;
+            user-select: none;
+            -webkit-user-select: none;
+            -webkit-touch-callout: none;
+        }
+        body, html {
+            margin: 0;
+            padding: 0;
+            width: 100%;
+            height: 100%;
+            overflow: hidden;
+            background-color: #060913;
+            font-family: 'Inter', sans-serif;
+            touch-action: manipulation;
+        }
+        .font-arcade {
+            font-family: 'Orbitron', sans-serif;
+        }
+        canvas {
+            display: block;
+            width: 100%;
+            height: 100%;
+        }
+        @keyframes pulseGlow {
+            0%, 100% {
+                box-shadow: 0 0 20px rgba(0, 243, 255, 0.5), inset 0 0 10px rgba(0, 243, 255, 0.3);
+            }
+            50% {
+                box-shadow: 0 0 35px rgba(0, 243, 255, 0.85), inset 0 0 18px rgba(0, 243, 255, 0.5);
+            }
+        }
+        .btn-play {
+            background: linear-gradient(135deg, #00f3ff 0%, #0077ff 100%);
+            animation: pulseGlow 2.2s infinite ease-in-out;
+            transition: transform 0.15s cubic-bezier(0.22, 1, 0.36, 1), filter 0.15s ease;
+        }
+        .btn-play:hover {
+            transform: scale(1.03);
+            filter: brightness(1.1);
+        }
+        .btn-play:active {
+            transform: scale(0.96);
+        }
+        .btn-comp {
+            background: linear-gradient(135deg, #f43f5e 0%, #9333ea 100%);
+            box-shadow: 0 0 20px rgba(244, 63, 94, 0.45);
+            transition: transform 0.15s cubic-bezier(0.22, 1, 0.36, 1), filter 0.15s ease;
+        }
+        .btn-comp:hover {
+            transform: scale(1.03);
+            filter: brightness(1.12);
+        }
+        .btn-comp:active {
+            transform: scale(0.96);
+        }
+        .btn-secondary {
+            background: rgba(15, 23, 42, 0.88);
+            border: 1px solid rgba(56, 189, 248, 0.35);
+            transition: all 0.15s ease;
+        }
+        .btn-secondary:hover {
+            background: rgba(30, 41, 59, 0.95);
+            border-color: rgba(0, 243, 255, 0.75);
+            transform: translateY(-1px);
+        }
+        .btn-secondary:active {
+            transform: scale(0.96);
+        }
+        .glass-panel {
+            background: rgba(12, 18, 36, 0.88);
+            backdrop-filter: blur(14px);
+            -webkit-backdrop-filter: blur(14px);
+            border: 1px solid rgba(0, 243, 255, 0.28);
+            box-shadow: 0 20px 50px rgba(0, 0, 0, 0.75);
+        }
+        .item-card {
+            transition: all 0.18s cubic-bezier(0.22, 1, 0.36, 1);
+        }
+        .item-card:hover {
+            transform: translateY(-2px);
+        }
+        .item-card.selected {
+            border-color: #00f3ff;
+            background: rgba(0, 243, 255, 0.15);
+            box-shadow: 0 0 18px rgba(0, 243, 255, 0.3);
+        }
+        .item-card.locked {
+            opacity: 0.65;
+            filter: grayscale(0.5);
+            border-color: rgba(100, 116, 139, 0.45);
+        }
+        @keyframes shakeDenied {
+            0%, 100% { transform: translateX(0); }
+            20% { transform: translateX(-6px); }
+            40% { transform: translateX(6px); }
+            60% { transform: translateX(-4px); }
+            80% { transform: translateX(4px); }
+        }
+        .shake-denied {
+            animation: shakeDenied 0.35s ease-in-out;
+            border-color: #f43f5e !important;
+        }
+        @keyframes chestShake {
+            0%, 100% { transform: rotate(0deg) scale(1); }
+            15% { transform: rotate(-12deg) scale(1.08); }
+            30% { transform: rotate(12deg) scale(1.12); }
+            45% { transform: rotate(-10deg) scale(1.15); }
+            60% { transform: rotate(10deg) scale(1.15); }
+            75% { transform: rotate(-5deg) scale(1.1); }
+        }
+        .animate-chest-shake {
+            animation: chestShake 0.7s ease-in-out;
+        }
+        @keyframes floatUpFade {
+            0% { opacity: 0; transform: translateY(8px) scale(0.9); }
+            20% { opacity: 1; transform: translateY(0) scale(1); }
+            80% { opacity: 1; transform: translateY(-14px) scale(1); }
+            100% { opacity: 0; transform: translateY(-24px) scale(0.95); }
+        }
+        .xp-toast {
+            animation: floatUpFade 1.3s cubic-bezier(0.22, 1, 0.36, 1) forwards;
+        }
+        @keyframes sblShimmer {
+            0%, 100% { filter: drop-shadow(0 0 8px rgba(250, 204, 21, 0.8)); }
+            50% { filter: drop-shadow(0 0 18px rgba(244, 63, 94, 0.95)); }
+        }
+        .rank-sbl-glow {
+            animation: sblShimmer 1.8s infinite ease-in-out;
+        }
+    </style>
+</head>
+<body class="relative text-white">
+
+    <!-- Lienzo principal del juego -->
+    <canvas id="gameCanvas"></canvas>
+
+    <!-- HUD Superior en partida -->
+    <div id="hud" class="fixed top-0 left-0 w-full p-3 sm:p-5 flex justify-between items-start pointer-events-none z-10 gap-2">
+        <!-- Contador de puntuación y mundo (Modo Arcade) -->
+        <div id="scoreContainer" class="opacity-0 transition-opacity duration-300 flex flex-col">
+            <span id="hudWorldLabel" class="text-[11px] uppercase tracking-widest text-cyan-400 font-bold drop-shadow">Ciudad Neón</span>
+            <div class="flex items-baseline gap-2.5">
+                <span id="currentScore" class="font-arcade text-3xl sm:text-5xl font-black text-white drop-shadow-[0_2px_10px_rgba(0,0,0,0.85)]">0</span>
+                <span id="hudXpPopupContainer" class="relative h-6 w-24"></span>
+            </div>
+        </div>
+
+        <!-- Barra de Carrera 1v1 Competitivo (Oculta salvo en carrera competitiva) -->
+        <div id="raceHud" class="hidden flex-col items-center flex-1 max-w-md mx-auto glass-panel border-fuchsia-500/60 rounded-2xl px-3.5 py-2 bg-slate-950/90 shadow-[0_0_25px_rgba(217,70,239,0.4)]">
+            <div class="flex justify-between w-full items-center text-[10px] sm:text-xs font-bold mb-1.5">
+                <span class="text-cyan-300 truncate max-w-[38%]">TÚ (<span id="racePlayerPct">0%</span>)</span>
+                <span id="raceWorldBadge" class="font-arcade text-[9px] uppercase tracking-widest text-amber-300 px-2 py-0.5 rounded bg-slate-800">🏁 META</span>
+                <span class="text-rose-400 truncate max-w-[38%] text-right"><span id="raceRivalName">Rival</span> (<span id="raceRivalPct">0%</span>)</span>
+            </div>
+            <div class="relative w-full h-3 bg-slate-900 rounded-full border border-slate-700 flex items-center px-1">
+                <!-- Pista de progreso -->
+                <div id="racePlayerBar" class="absolute left-0 top-0 h-full rounded-full bg-cyan-500/30 transition-all duration-75" style="width: 0%;"></div>
+                <!-- Marcador Rival -->
+                <div id="raceRivalMarker" class="absolute w-3.5 h-3.5 rounded-full bg-rose-500 border-2 border-white shadow transition-all duration-75 z-10" style="left: 0%;"></div>
+                <!-- Marcador Jugador -->
+                <div id="racePlayerMarker" class="absolute w-4 h-4 rounded-full bg-cyan-400 border-2 border-white shadow-[0_0_10px_#00f3ff] transition-all duration-75 z-20" style="left: 0%;"></div>
+                <!-- Bandera de Meta -->
+                <span class="absolute right-1 text-xs leading-none">🏁</span>
+            </div>
+            <div id="stunIndicator" class="hidden text-[10px] font-arcade font-black text-rose-400 uppercase tracking-wider mt-1 animate-pulse">
+                ⚠️ ¡ATURDIDO! RECUPERANDO VELOCIDAD...
+            </div>
+        </div>
+
+        <!-- Barra de Vida/Tiempo del Jefe (Oculta salvo durante combate con Boss en Arcade) -->
+        <div id="bossHud" class="hidden flex-col items-center w-44 sm:w-72 glass-panel border-rose-500/70 rounded-2xl px-3 py-2 bg-slate-950/90 shadow-[0_0_25px_rgba(244,63,94,0.45)]">
+            <div class="flex justify-between w-full items-center mb-1">
+                <span id="bossNameLabel" class="font-arcade text-[10px] sm:text-xs font-black text-rose-400 uppercase tracking-wider">⚠️ MEGA DRON</span>
+                <span id="bossTimerLabel" class="font-arcade text-xs font-bold text-amber-300">15.0s</span>
+            </div>
+            <div class="w-full h-2.5 bg-slate-900 rounded-full overflow-hidden border border-rose-500/40 p-0.5">
+                <div id="bossHealthBar" class="h-full rounded-full bg-gradient-to-r from-rose-500 via-amber-400 to-rose-400 transition-all duration-100" style="width: 100%;"></div>
+            </div>
+        </div>
+
+        <!-- Controles derechos: Monedas y Silencio -->
+        <div class="flex items-center gap-2 pointer-events-auto shrink-0">
+            <div class="glass-panel rounded-2xl px-3 py-2.5 flex items-center gap-1.5 border-amber-400/40">
+                <span class="w-4 h-4 rounded-full bg-gradient-to-br from-yellow-300 to-amber-500 border border-yellow-100 flex items-center justify-center text-[9px] font-black text-amber-950 shadow">$</span>
+                <span id="coinCounterDisplay" class="font-arcade text-xs sm:text-sm font-black text-amber-300">0</span>
+            </div>
+
+            <button id="soundToggleBtn" aria-label="Alternar sonido" class="p-2.5 sm:p-3 rounded-2xl glass-panel text-cyan-300 hover:text-white hover:border-cyan-400 transition-all active:scale-90 flex items-center justify-center cursor-pointer">
+                <svg id="iconSoundOn" xmlns="http://www.w3.org/2000/svg" class="h-5 w-5 sm:h-6 sm:w-6" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
+                    <path stroke-linecap="round" stroke-linejoin="round" d="M15.536 8.464a5 5 0 010 7.072m2.828-9.9a9 9 0 010 12.728M5.586 15H4a1 1 0 01-1-1v-4a1 1 0 011-1h1.586l4.707-4.707C10.923 3.663 12 4.109 12 5v14c0 .891-1.077 1.337-1.707.707L5.586 15z" />
+                </svg>
+                <svg id="iconSoundOff" xmlns="http://www.w3.org/2000/svg" class="h-5 w-5 sm:h-6 sm:w-6 hidden text-rose-400" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
+                    <path stroke-linecap="round" stroke-linejoin="round" d="M5.586 15H4a1 1 0 01-1-1v-4a1 1 0 011-1h1.586l4.707-4.707C10.923 3.663 12 4.109 12 5v14c0 .891-1.077 1.337-1.707.707L5.586 15z" />
+                    <path stroke-linecap="round" stroke-linejoin="round" d="M17 14l2-2m0 0l2-2m-2 2l-2-2m2 2l2 2" />
+                </svg>
+            </button>
+        </div>
+    </div>
+
+    <!-- Banner flotante de Subida de Nivel / Recompensas / Avisos -->
+    <div id="levelUpBanner" class="fixed top-16 sm:top-6 left-1/2 -translate-x-1/2 z-50 pointer-events-none opacity-0 -translate-y-4 transition-all duration-300 w-[92%] max-w-sm">
+        <div class="glass-panel border-amber-400/70 rounded-2xl px-4 py-3 flex items-center gap-3 shadow-[0_0_30px_rgba(251,191,36,0.45)] bg-slate-900/95">
+            <div id="bannerIcon" class="w-10 h-10 rounded-xl bg-gradient-to-br from-amber-400 to-orange-500 flex items-center justify-center text-slate-950 font-arcade font-black text-lg shrink-0 shadow">
+                ★
+            </div>
+            <div class="flex flex-col text-left">
+                <span id="bannerTitle" class="font-arcade text-xs sm:text-sm font-black text-amber-300 tracking-wide uppercase">¡SUBISTE AL NIVEL 2!</span>
+                <span id="bannerSubtitle" class="text-[11px] sm:text-xs text-slate-200 leading-tight mt-0.5">Nuevo mundo y skin desbloqueados</span>
+            </div>
+        </div>
+    </div>
+
+    <!-- Pantalla de Menú Principal -->
+    <div id="mainMenu" class="fixed inset-0 flex flex-col items-center justify-center p-3 sm:p-4 pb-24 sm:pb-16 z-20 transition-opacity duration-300 overflow-y-auto">
+        <div class="glass-panel rounded-3xl p-4 sm:p-5 max-w-md w-full text-center flex flex-col items-center my-auto">
+            
+            <!-- Encabezado con Título y Rango Competitivo Actual -->
+            <div class="w-full flex items-center justify-between mb-1.5">
+                <span class="px-2.5 py-0.5 rounded-full bg-cyan-500/15 border border-cyan-400/30 text-cyan-300 text-[10px] font-bold tracking-widest uppercase">
+                    Arcade 2D
+                </span>
+                <button id="menuRankPill" class="px-2.5 py-0.5 rounded-full bg-slate-900/90 border border-fuchsia-400/40 text-[10px] font-arcade font-bold flex items-center gap-1.5 cursor-pointer hover:border-fuchsia-300 transition">
+                    <span id="menuRankIcon">🗑️</span>
+                    <span id="menuRankName" class="text-slate-300">BASURA</span>
+                    <span class="text-slate-500">•</span>
+                    <span id="menuRankRp" class="text-amber-300">0 RP</span>
+                </button>
+            </div>
+
+            <h1 class="font-arcade text-2xl sm:text-4xl font-black tracking-tight text-transparent bg-clip-text bg-gradient-to-r from-amber-300 via-cyan-300 to-fuchsia-400 drop-shadow-[0_0_15px_rgba(0,243,255,0.45)] mb-2">
+                SUPER BALLS
+            </h1>
+
+            <!-- Vista previa giratoria de la Skin + Estela equipada -->
+            <div class="relative flex flex-col items-center justify-center mb-2">
+                <div class="w-24 h-18 rounded-2xl bg-slate-900/80 border border-cyan-400/30 flex items-center justify-center shadow-inner overflow-hidden">
+                    <canvas id="menuBallPreview" width="96" height="72"></canvas>
+                </div>
+                <div class="flex items-center gap-2 mt-1">
+                    <span id="equippedSkinLabel" class="text-[11px] font-bold text-cyan-200">Clásica Neón</span>
+                    <span class="text-slate-600">•</span>
+                    <span id="equippedTrailLabel" class="text-[11px] font-semibold text-amber-300">Estela Clásica</span>
+                </div>
+            </div>
+
+            <!-- Selector de Mundos con Récord Individual -->
+            <div id="worldSelectorBox" class="w-full bg-slate-900/80 border border-slate-700/80 rounded-2xl p-2 mb-2.5 flex items-center justify-between transition-colors">
+                <button id="prevWorldBtn" aria-label="Mundo anterior" class="p-2 rounded-xl bg-slate-800 hover:bg-slate-700 text-cyan-300 active:scale-90 transition cursor-pointer">
+                    <svg xmlns="http://www.w3.org/2000/svg" class="h-5 w-5" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2.5">
+                        <path stroke-linecap="round" stroke-linejoin="round" d="M15 19l-7-7 7-7" />
+                    </svg>
+                </button>
+                <div class="flex flex-col items-center px-1 min-w-0">
+                    <div class="flex items-center gap-1.5">
+                        <span class="text-[10px] uppercase tracking-widest text-slate-400 font-bold">Mundo</span>
+                        <span id="worldLockBadge" class="hidden text-[10px] font-bold px-2 py-0.5 rounded-full bg-rose-500/20 border border-rose-500/40 text-rose-300">🔒 Nv. 2</span>
+                        <span id="worldRecordBadge" class="text-[10px] font-bold px-2 py-0.5 rounded-full bg-amber-500/15 border border-amber-400/30 text-amber-300">🏆 Récord: 0</span>
+                    </div>
+                    <span id="worldNameDisplay" class="font-arcade text-sm sm:text-base font-bold text-white truncate max-w-full mt-0.5">Ciudad Neón</span>
+                    <span id="worldDescDisplay" class="text-[10px] text-slate-400 truncate max-w-full">Noche cyberpunk y láseres</span>
+                </div>
+                <button id="nextWorldBtn" aria-label="Siguiente mundo" class="p-2 rounded-xl bg-slate-800 hover:bg-slate-700 text-cyan-300 active:scale-90 transition cursor-pointer">
+                    <svg xmlns="http://www.w3.org/2000/svg" class="h-5 w-5" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2.5">
+                        <path stroke-linecap="round" stroke-linejoin="round" d="M9 5l7 7-7 7" />
+                    </svg>
+                </button>
+            </div>
+
+            <!-- Tarjeta de Puntuaciones de Sesión -->
+            <div class="grid grid-cols-2 gap-2 w-full mb-2.5">
+                <div class="bg-slate-900/75 border border-slate-700/70 rounded-2xl p-1.5 flex flex-col items-center relative">
+                    <span class="text-[9px] uppercase tracking-wider text-slate-400 font-semibold">Última Partida</span>
+                    <span id="lastScoreDisplay" class="font-arcade text-lg sm:text-xl font-bold text-white">0</span>
+                    <span id="lastXpGainBadge" class="hidden text-[9px] font-bold text-emerald-400">+0 XP</span>
+                </div>
+                <div class="bg-slate-900/75 border border-amber-500/30 rounded-2xl p-1.5 flex flex-col items-center relative overflow-hidden">
+                    <span id="newRecordBadge" class="hidden absolute top-1 right-1 text-[8px] font-bold uppercase tracking-wider bg-amber-500 text-slate-950 px-1.5 py-0.5 rounded-full">¡Nuevo!</span>
+                    <span class="text-[9px] uppercase tracking-wider text-amber-400 font-semibold">Récord Global</span>
+                    <span id="bestScoreDisplay" class="font-arcade text-lg sm:text-xl font-bold text-amber-300">0</span>
+                </div>
+            </div>
+
+            <!-- Botones Principales: ARCADE (JUGAR) y COMPETITIVO 1v1 -->
+            <div class="grid grid-cols-2 gap-2 w-full mb-2">
+                <button id="playBtn" class="btn-play py-3 px-3 rounded-2xl font-arcade font-extrabold text-sm sm:text-base text-slate-950 tracking-wider uppercase cursor-pointer">
+                    JUGAR
+                </button>
+                <button id="openCompBtn" class="btn-comp py-3 px-3 rounded-2xl font-arcade font-extrabold text-xs sm:text-sm text-white tracking-wider uppercase cursor-pointer flex items-center justify-center gap-1.5">
+                    <span>⚔️</span>
+                    <span>COMPETITIVO</span>
+                </button>
+            </div>
+
+            <!-- Fila 1 de botones secundarios: SKINS, MISIONES, COFRE -->
+            <div class="grid grid-cols-3 gap-2 w-full mb-2">
+                <button id="openSkinsBtn" class="btn-secondary py-2 px-2 rounded-2xl font-arcade font-bold text-[11px] text-cyan-300 tracking-wide uppercase cursor-pointer flex flex-col items-center justify-center gap-0.5">
+                    <span class="text-sm leading-none">🎨</span>
+                    <span>SKINS</span>
+                </button>
+                <button id="openMissionsBtn" class="btn-secondary py-2 px-2 rounded-2xl font-arcade font-bold text-[11px] text-emerald-300 tracking-wide uppercase cursor-pointer flex flex-col items-center justify-center gap-0.5 relative">
+                    <span id="missionsReadyDot" class="hidden absolute top-1.5 right-2 w-2 h-2 rounded-full bg-emerald-400 animate-ping"></span>
+                    <span id="missionsReadyBadge" class="hidden absolute top-1.5 right-2 w-2 h-2 rounded-full bg-emerald-400"></span>
+                    <span class="text-sm leading-none">📋</span>
+                    <span>MISIONES</span>
+                </button>
+                <button id="openChestBtn" class="btn-secondary py-2 px-2 rounded-2xl font-arcade font-bold text-[11px] text-amber-300 tracking-wide uppercase cursor-pointer flex flex-col items-center justify-center gap-0.5 relative">
+                    <span id="chestReadyBadge" class="hidden absolute top-1 right-1.5 text-[8px] bg-amber-400 text-slate-950 font-black px-1 rounded">!</span>
+                    <span class="text-sm leading-none">🎁</span>
+                    <span>COFRE</span>
+                </button>
+            </div>
+
+            <!-- Fila 2 de botones secundarios: RECOMPENSA DIARIA y CALENDARIO DE ADVIENTO -->
+            <div class="grid grid-cols-2 gap-2 w-full mb-2">
+                <button id="openDailyBtn" class="btn-secondary py-2 px-2.5 rounded-2xl font-arcade font-bold text-[11px] text-sky-300 tracking-wide uppercase cursor-pointer flex items-center justify-center gap-2 relative">
+                    <span id="dailyReadyDot" class="hidden absolute top-1.5 right-2 w-2.5 h-2.5 rounded-full bg-rose-500 animate-ping"></span>
+                    <span id="dailyReadyBadge" class="hidden absolute top-1.5 right-2 w-2.5 h-2.5 rounded-full bg-rose-500"></span>
+                    <span class="text-base leading-none">📅</span>
+                    <span>DIARIA</span>
+                </button>
+                <button id="openAdventBtn" class="btn-secondary py-2 px-2.5 rounded-2xl font-arcade font-bold text-[11px] tracking-wide uppercase cursor-pointer flex items-center justify-center gap-1.5 relative">
+                    <span id="adventReadyDot" class="hidden absolute top-1.5 right-2 w-2.5 h-2.5 rounded-full bg-emerald-400 animate-ping"></span>
+                    <span id="adventReadyBadge" class="hidden absolute top-1.5 right-2 w-2.5 h-2.5 rounded-full bg-emerald-400"></span>
+                    <span id="adventBtnIcon" class="text-base leading-none">🔒</span>
+                    <div class="flex flex-col items-start leading-tight">
+                        <span id="adventBtnTitle">ADVIENTO</span>
+                        <span id="adventCountdownText" class="text-[8px] font-sans font-semibold text-rose-300">1 Diciembre</span>
+                    </div>
+                </button>
+            </div>
+
+            <!-- Guía rápida de controles -->
+            <div class="w-full pt-1.5 border-t border-slate-700/60 flex items-center justify-center gap-1.5 text-[10px] text-slate-300">
+                <span class="px-1.5 py-0.5 rounded bg-slate-800 border border-slate-600 text-[9px]">TAP</span>
+                <span>/</span>
+                <span class="px-1.5 py-0.5 rounded bg-slate-800 border border-slate-600 text-[9px]">CLIC</span>
+                <span>/</span>
+                <span class="px-1.5 py-0.5 rounded bg-slate-800 border border-slate-600 text-[9px]">ESPACIO</span>
+                <span class="text-slate-400">para saltar</span>
+            </div>
+        </div>
+    </div>
+
+    <!-- Barra compacta de Nivel y XP en la esquina inferior derecha -->
+    <div id="xpWidget" class="fixed bottom-3 right-3 sm:bottom-4 sm:right-4 z-25 glass-panel rounded-2xl px-3.5 py-2 flex items-center gap-3 w-[calc(100%-1.5rem)] sm:w-72 max-w-xs border-cyan-400/35 shadow-xl transition-all duration-300">
+        <div class="flex flex-col items-center justify-center bg-gradient-to-br from-cyan-400 to-blue-600 text-slate-950 rounded-xl px-2.5 py-1.5 shrink-0 shadow-[0_0_12px_rgba(0,243,255,0.4)]">
+            <span class="text-[9px] font-black uppercase tracking-tighter leading-none">NIVEL</span>
+            <span id="playerLevelBadge" class="font-arcade text-lg sm:text-xl font-black leading-tight">1</span>
+        </div>
+
+        <div class="flex-1 flex flex-col justify-center min-w-0">
+            <div class="flex justify-between items-baseline mb-1">
+                <span class="text-[10px] font-bold uppercase tracking-wider text-cyan-300">Progreso XP</span>
+                <span id="xpTextDisplay" class="font-arcade text-[11px] font-bold text-slate-200">0 / 100 XP</span>
+            </div>
+            <div class="w-full h-2.5 bg-slate-900/90 rounded-full overflow-hidden border border-slate-700/80 p-0.5">
+                <div id="xpProgressBar" class="h-full rounded-full bg-gradient-to-r from-cyan-400 via-sky-400 to-amber-300 transition-all duration-500 ease-out" style="width: 0%;"></div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Modal 1: Personalización (Pestañas: SKINS y ESTELAS) -->
+    <div id="skinsModal" class="fixed inset-0 flex items-center justify-center p-4 z-30 hidden bg-slate-950/80 backdrop-blur-sm">
+        <div class="glass-panel rounded-3xl p-5 sm:p-6 max-w-lg w-full flex flex-col max-h-[88vh]">
+            <div class="flex items-center justify-between mb-3 pb-3 border-b border-slate-700/70">
+                <div>
+                    <h2 class="font-arcade text-lg sm:text-xl font-bold text-white">PERSONALIZACIÓN</h2>
+                    <p class="text-xs text-slate-400">Elige tu balón y el efecto de su estela</p>
+                </div>
+                <button id="closeSkinsBtn" aria-label="Cerrar personalización" class="p-2 rounded-xl bg-slate-800/90 hover:bg-slate-700 text-slate-300 hover:text-white transition cursor-pointer">
+                    <svg xmlns="http://www.w3.org/2000/svg" class="h-5 w-5" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2.5">
+                        <path stroke-linecap="round" stroke-linejoin="round" d="M6 18L18 6M6 6l12 12" />
+                    </svg>
+                </button>
+            </div>
+
+            <div class="grid grid-cols-2 gap-2 p-1 bg-slate-900/90 rounded-2xl border border-slate-700/70 mb-4">
+                <button id="tabSkinsBtn" class="py-2 rounded-xl font-arcade text-xs font-bold uppercase tracking-wider bg-cyan-500 text-slate-950 transition cursor-pointer">
+                    ⚽ Pelotas
+                </button>
+                <button id="tabTrailsBtn" class="py-2 rounded-xl font-arcade text-xs font-bold uppercase tracking-wider text-slate-300 hover:text-white transition cursor-pointer">
+                    ✨ Estelas
+                </button>
+            </div>
+
+            <div id="customizationGrid" class="grid grid-cols-2 sm:grid-cols-3 gap-3 overflow-y-auto pr-1 py-1"></div>
+
+            <button id="confirmSkinBtn" class="btn-play w-full py-3 mt-4 rounded-2xl font-arcade font-bold text-base text-slate-950 uppercase tracking-wider cursor-pointer">
+                LISTO
+            </button>
+        </div>
+    </div>
+
+    <!-- Modal 2: Misiones y Retos -->
+    <div id="missionsModal" class="fixed inset-0 flex items-center justify-center p-4 z-30 hidden bg-slate-950/80 backdrop-blur-sm">
+        <div class="glass-panel rounded-3xl p-5 sm:p-6 max-w-md w-full flex flex-col max-h-[88vh]">
+            <div class="flex items-center justify-between mb-4 pb-3 border-b border-slate-700/70">
+                <div>
+                    <h2 class="font-arcade text-lg sm:text-xl font-bold text-emerald-300">MISIONES ACTIVAS</h2>
+                    <p class="text-xs text-slate-400">Completa retos para ganar XP y Monedas</p>
+                </div>
+                <button id="closeMissionsBtn" aria-label="Cerrar misiones" class="p-2 rounded-xl bg-slate-800/90 hover:bg-slate-700 text-slate-300 hover:text-white transition cursor-pointer">
+                    <svg xmlns="http://www.w3.org/2000/svg" class="h-5 w-5" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2.5">
+                        <path stroke-linecap="round" stroke-linejoin="round" d="M6 18L18 6M6 6l12 12" />
+                    </svg>
+                </button>
+            </div>
+
+            <div id="missionsList" class="flex flex-col gap-3 overflow-y-auto pr-1"></div>
+
+            <button id="doneMissionsBtn" class="btn-secondary w-full py-3 mt-4 rounded-2xl font-arcade font-bold text-sm text-white uppercase tracking-wider cursor-pointer">
+                VOLVER AL MENÚ
+            </button>
+        </div>
+    </div>
+
+    <!-- Modal 3: Cofre Sorpresa -->
+    <div id="chestModal" class="fixed inset-0 flex items-center justify-center p-4 z-30 hidden bg-slate-950/80 backdrop-blur-sm">
+        <div class="glass-panel border-amber-400/40 rounded-3xl p-5 sm:p-6 max-w-sm w-full flex flex-col items-center text-center">
+            <div class="flex items-center justify-between w-full mb-3 pb-2 border-b border-slate-700/70">
+                <h2 class="font-arcade text-lg font-bold text-amber-300">COFRE SORPRESA</h2>
+                <button id="closeChestBtn" aria-label="Cerrar cofre" class="p-2 rounded-xl bg-slate-800/90 hover:bg-slate-700 text-slate-300 hover:text-white transition cursor-pointer">
+                    <svg xmlns="http://www.w3.org/2000/svg" class="h-5 w-5" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2.5">
+                        <path stroke-linecap="round" stroke-linejoin="round" d="M6 18L18 6M6 6l12 12" />
+                    </svg>
+                </button>
+            </div>
+
+            <div id="chestVisualBox" class="my-4 w-28 h-28 rounded-3xl bg-gradient-to-br from-amber-500/20 to-orange-600/20 border-2 border-amber-400/50 flex items-center justify-center text-6xl shadow-[0_0_30px_rgba(245,158,11,0.3)]">
+                🎁
+            </div>
+
+            <p id="chestStatusText" class="text-xs text-slate-300 mb-4 px-2">
+                Abre un cofre para conseguir paquetes de <span class="text-cyan-300 font-bold">XP</span>, <span class="text-amber-300 font-bold">Monedas</span> o <span class="text-fuchsia-300 font-bold">Estelas Exclusivas</span>.
+            </p>
+
+            <div id="chestRewardResult" class="hidden w-full bg-slate-900/90 border border-amber-400/60 rounded-2xl p-3 mb-4">
+                <span class="text-[10px] uppercase tracking-widest text-amber-400 font-bold">¡Has conseguido!</span>
+                <div id="chestRewardName" class="font-arcade text-base font-black text-white mt-0.5">+250 XP</div>
+            </div>
+
+            <button id="buyChestBtn" class="w-full py-3.5 px-5 rounded-2xl font-arcade font-extrabold text-sm sm:text-base bg-gradient-to-r from-amber-400 to-orange-500 text-slate-950 uppercase tracking-wider shadow-lg hover:brightness-110 active:scale-95 transition cursor-pointer flex items-center justify-center gap-2">
+                <span>ABRIR COFRE</span>
+                <span class="bg-slate-950/20 px-2 py-0.5 rounded-lg text-xs font-black">50 $</span>
+            </button>
+        </div>
+    </div>
+
+    <!-- Modal 4: Recompensas Diarias (Racha 7 días) -->
+    <div id="dailyModal" class="fixed inset-0 flex items-center justify-center p-4 z-30 hidden bg-slate-950/80 backdrop-blur-sm">
+        <div class="glass-panel border-sky-400/40 rounded-3xl p-5 sm:p-6 max-w-md w-full flex flex-col max-h-[88vh]">
+            <div class="flex items-center justify-between mb-3 pb-3 border-b border-slate-700/70">
+                <div>
+                    <h2 class="font-arcade text-lg sm:text-xl font-bold text-sky-300">RECOMPENSAS DIARIAS</h2>
+                    <p class="text-xs text-slate-400">Entra cada día para mantener tu racha</p>
+                </div>
+                <button id="closeDailyBtn" aria-label="Cerrar recompensas diarias" class="p-2 rounded-xl bg-slate-800/90 hover:bg-slate-700 text-slate-300 hover:text-white transition cursor-pointer">
+                    <svg xmlns="http://www.w3.org/2000/svg" class="h-5 w-5" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2.5">
+                        <path stroke-linecap="round" stroke-linejoin="round" d="M6 18L18 6M6 6l12 12" />
+                    </svg>
+                </button>
+            </div>
+
+            <div id="dailyGrid" class="grid grid-cols-3 sm:grid-cols-4 gap-2.5 overflow-y-auto pr-1 py-1"></div>
+
+            <button id="claimDailyBtn" class="btn-play w-full py-3.5 mt-4 rounded-2xl font-arcade font-extrabold text-sm sm:text-base text-slate-950 uppercase tracking-wider cursor-pointer">
+                RECLAMAR HOY
+            </button>
+        </div>
+    </div>
+
+    <!-- Modal 5: Calendario de Adviento (1 al 24 de Diciembre) -->
+    <div id="adventModal" class="fixed inset-0 flex items-center justify-center p-4 z-30 hidden bg-slate-950/85 backdrop-blur-sm">
+        <div class="glass-panel border-emerald-400/50 rounded-3xl p-5 sm:p-6 max-w-lg w-full flex flex-col max-h-[90vh]">
+            <div class="flex items-center justify-between mb-3 pb-3 border-b border-slate-700/70">
+                <div>
+                    <div class="flex items-center gap-2">
+                        <span class="text-xl">🎄</span>
+                        <h2 class="font-arcade text-lg sm:text-xl font-bold text-emerald-300">CALENDARIO DE ADVIENTO</h2>
+                    </div>
+                    <p class="text-xs text-slate-300">Abre una sorpresa cada día del 1 al 24 de diciembre</p>
+                </div>
+                <button id="closeAdventBtn" aria-label="Cerrar adviento" class="p-2 rounded-xl bg-slate-800/90 hover:bg-slate-700 text-slate-300 hover:text-white transition cursor-pointer">
+                    <svg xmlns="http://www.w3.org/2000/svg" class="h-5 w-5" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2.5">
+                        <path stroke-linecap="round" stroke-linejoin="round" d="M6 18L18 6M6 6l12 12" />
+                    </svg>
+                </button>
+            </div>
+
+            <div id="adventGrid" class="grid grid-cols-4 sm:grid-cols-6 gap-2 overflow-y-auto pr-1 py-1"></div>
+
+            <button id="doneAdventBtn" class="btn-secondary w-full py-3 mt-4 rounded-2xl font-arcade font-bold text-sm text-white uppercase tracking-wider cursor-pointer">
+                CERRAR
+            </button>
+        </div>
+    </div>
+
+    <!-- Modal 6: Modo Competitivo 1v1 (Rangos, Matchmaking y Resultado) -->
+    <div id="compModal" class="fixed inset-0 flex items-center justify-center p-4 z-35 hidden bg-slate-950/85 backdrop-blur-sm">
+        <div class="glass-panel border-fuchsia-500/50 rounded-3xl p-5 sm:p-6 max-w-md w-full flex flex-col items-center text-center max-h-[90vh] overflow-y-auto">
+            <div class="flex items-center justify-between w-full mb-3 pb-2 border-b border-slate-700/70">
+                <div class="flex items-center gap-2">
+                    <span class="text-lg">⚔️</span>
+                    <h2 class="font-arcade text-base sm:text-lg font-black text-fuchsia-300 uppercase">MODO COMPETITIVO 1v1</h2>
+                </div>
+                <button id="closeCompBtn" aria-label="Cerrar competitivo" class="p-2 rounded-xl bg-slate-800/90 hover:bg-slate-700 text-slate-300 hover:text-white transition cursor-pointer">
+                    <svg xmlns="http://www.w3.org/2000/svg" class="h-5 w-5" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2.5">
+                        <path stroke-linecap="round" stroke-linejoin="round" d="M6 18L18 6M6 6l12 12" />
+                    </svg>
+                </button>
+            </div>
+
+            <!-- Vista 1: Lobby Competitivo -->
+            <div id="compLobbyView" class="w-full flex flex-col items-center">
+                <!-- Tarjeta de Rango Actual -->
+                <div id="compRankCard" class="w-full rounded-2xl p-4 bg-slate-900/90 border border-fuchsia-400/40 mb-3 flex flex-col items-center">
+                    <span class="text-[10px] uppercase tracking-widest text-slate-400 font-bold mb-1">Tu División Actual</span>
+                    <div class="flex items-center gap-2.5 my-1">
+                        <span id="compRankIcon" class="text-4xl">🗑️</span>
+                        <span id="compRankTitle" class="font-arcade text-2xl sm:text-3xl font-black text-slate-300 uppercase">BASURA</span>
+                    </div>
+                    <span id="compRpText" class="font-arcade text-xs font-bold text-amber-300 mb-2">0 RP</span>
+
+                    <!-- Barra hacia siguiente rango -->
+                    <div class="w-full h-2.5 bg-slate-950 rounded-full overflow-hidden border border-slate-700 p-0.5 mb-1">
+                        <div id="compRankProgressBar" class="h-full rounded-full bg-gradient-to-r from-fuchsia-500 to-amber-400 transition-all" style="width: 0%;"></div>
+                    </div>
+                    <span id="compNextRankHint" class="text-[10px] text-slate-400">Siguiente rango: Bronce (100 RP)</span>
+                </div>
+
+                <!-- Lista visual de los 8 Rangos -->
+                <div class="w-full bg-slate-900/60 border border-slate-800 rounded-2xl p-2.5 mb-4">
+                    <span class="text-[9px] uppercase tracking-widest text-slate-400 font-bold block mb-1.5">Escalera de Rangos</span>
+                    <div id="ranksLadderList" class="grid grid-cols-4 gap-1.5 text-[10px]"></div>
+                </div>
+
+                <p class="text-xs text-slate-300 mb-4 leading-relaxed">
+                    Compite en un <span class="text-cyan-300 font-bold">mapa aleatorio</span> con sus enemigos. ¡El primero en cruzar la <span class="text-amber-300 font-bold">línea de meta</span> sube de rango!
+                </p>
+
+                <button id="findMatchBtn" class="btn-comp w-full py-3.5 px-6 rounded-2xl font-arcade font-extrabold text-base text-white uppercase tracking-wider cursor-pointer">
+                    BUSCAR PARTIDA 1v1
+                </button>
+            </div>
+
+            <!-- Vista 2: Buscando Rival (Matchmaking animado) -->
+            <div id="compSearchingView" class="hidden w-full py-6 flex flex-col items-center">
+                <div class="w-16 h-16 rounded-full border-4 border-fuchsia-500/30 border-t-cyan-400 animate-spin mb-4"></div>
+                <span id="matchmakingStatusText" class="font-arcade text-sm font-bold text-cyan-300 uppercase tracking-wider mb-1">Buscando oponente...</span>
+                <span id="matchmakingSubText" class="text-xs text-slate-400">Emparejando en división <span id="searchDivisionLabel" class="text-white font-bold">Basura</span></span>
+            </div>
+
+            <!-- Vista 3: Resultado de la Carrera Competitiva -->
+            <div id="compResultView" class="hidden w-full flex flex-col items-center">
+                <div id="compResultBanner" class="w-full rounded-2xl p-4 mb-3 border">
+                    <span id="compResultEmoji" class="text-4xl block mb-1">🏆</span>
+                    <h3 id="compResultTitle" class="font-arcade text-2xl font-black uppercase tracking-wide">¡VICTORIA!</h3>
+                    <p id="compResultDesc" class="text-xs text-slate-200 mt-1">Llegaste antes a la meta</p>
+                </div>
+
+                <div class="grid grid-cols-3 gap-2 w-full mb-4">
+                    <div class="bg-slate-900/90 border border-slate-700 rounded-xl p-2">
+                        <span class="text-[9px] uppercase text-slate-400 block">Puntos Rango</span>
+                        <span id="compRpDelta" class="font-arcade text-sm font-black text-emerald-400">+35 RP</span>
+                    </div>
+                    <div class="bg-slate-900/90 border border-slate-700 rounded-xl p-2">
+                        <span class="text-[9px] uppercase text-slate-400 block">Monedas</span>
+                        <span id="compCoinsDelta" class="font-arcade text-sm font-black text-amber-300">+40 $</span>
+                    </div>
+                    <div class="bg-slate-900/90 border border-slate-700 rounded-xl p-2">
+                        <span class="text-[9px] uppercase text-slate-400 block">Experiencia</span>
+                        <span id="compXpDelta" class="font-arcade text-sm font-black text-cyan-300">+120 XP</span>
+                    </div>
+                </div>
+
+                <div class="grid grid-cols-2 gap-2 w-full">
+                    <button id="compPlayAgainBtn" class="btn-comp py-3 rounded-2xl font-arcade font-bold text-xs sm:text-sm text-white uppercase cursor-pointer">
+                        OTRA CARRERA
+                    </button>
+                    <button id="compBackMenuBtn" class="btn-secondary py-3 rounded-2xl font-arcade font-bold text-xs sm:text-sm text-slate-200 uppercase cursor-pointer">
+                        MENÚ
+                    </button>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        /**
+         * SUPER BALLS - Arcade 2D Completo
+         * Incluye:
+         * - Mundos con récord individual y enemigos temáticos
+         * - Skins (incluye Bola de Navidad) + Estelas equipables (incluye Dorada y Copos de Nieve)
+         * - Nivel y XP progresivos + Monedas + Misiones + Cofres
+         * - Jefes (Bosses) cada 20 puntos en modo arcade
+         * - Recompensas Diarias (racha 7 días) y Calendario de Adviento (1 al 24 de diciembre)
+         * - Modo Competitivo 1v1 con carrera a la meta en mapa aleatorio y 8 rangos:
+         *   Basura, Bronce, Plata, Oro, Diamante, Dios, Gran Dios y SBL
+         */
+
+        // ==========================================
+        // 1. MOTOR DE AUDIO SINTETIZADO (Web Audio API)
+        // ==========================================
+        class SoundEngine {
+            constructor() {
+                this.ctx = null;
+                this.enabled = true;
+            }
+
+            init() {
+                if (!this.ctx) {
+                    const AudioContext = window.AudioContext || window.webkitAudioContext;
+                    if (AudioContext) this.ctx = new AudioContext();
+                }
+                if (this.ctx && this.ctx.state === 'suspended') {
+                    this.ctx.resume();
+                }
+            }
+
+            toggle() {
+                this.enabled = !this.enabled;
+                if (this.enabled) this.init();
+                return this.enabled;
+            }
+
+            playJump() {
+                if (!this.enabled) return;
+                this.init();
+                if (!this.ctx) return;
+                const now = this.ctx.currentTime;
+                const osc = this.ctx.createOscillator();
+                const gain = this.ctx.createGain();
+                osc.type = 'sine';
+                osc.frequency.setValueAtTime(280, now);
+                osc.frequency.exponentialRampToValueAtTime(620, now + 0.12);
+                gain.gain.setValueAtTime(0.18, now);
+                gain.gain.exponentialRampToValueAtTime(0.001, now + 0.13);
+                osc.connect(gain);
+                gain.connect(this.ctx.destination);
+                osc.start(now);
+                osc.stop(now + 0.14);
+            }
+
+            playWallBounce() {
+                if (!this.enabled) return;
+                this.init();
+                if (!this.ctx) return;
+                const now = this.ctx.currentTime;
+                const osc = this.ctx.createOscillator();
+                const gain = this.ctx.createGain();
+                osc.type = 'triangle';
+                osc.frequency.setValueAtTime(170, now);
+                osc.frequency.exponentialRampToValueAtTime(95, now + 0.08);
+                gain.gain.setValueAtTime(0.14, now);
+                gain.gain.exponentialRampToValueAtTime(0.001, now + 0.09);
+                osc.connect(gain);
+                gain.connect(this.ctx.destination);
+                osc.start(now);
+                osc.stop(now + 0.1);
+            }
+
+            playScore() {
+                if (!this.enabled) return;
+                this.init();
+                if (!this.ctx) return;
+                const now = this.ctx.currentTime;
+                const osc = this.ctx.createOscillator();
+                const gain = this.ctx.createGain();
+                osc.type = 'sine';
+                osc.frequency.setValueAtTime(587.33, now);
+                osc.frequency.setValueAtTime(880, now + 0.05);
+                gain.gain.setValueAtTime(0.08, now);
+                gain.gain.exponentialRampToValueAtTime(0.001, now + 0.14);
+                osc.connect(gain);
+                gain.connect(this.ctx.destination);
+                osc.start(now);
+                osc.stop(now + 0.15);
+            }
+
+            playCoin() {
+                if (!this.enabled) return;
+                this.init();
+                if (!this.ctx) return;
+                const now = this.ctx.currentTime;
+                const osc = this.ctx.createOscillator();
+                const gain = this.ctx.createGain();
+                osc.type = 'sine';
+                osc.frequency.setValueAtTime(987.77, now);
+                osc.frequency.setValueAtTime(1318.51, now + 0.055);
+                gain.gain.setValueAtTime(0.12, now);
+                gain.gain.exponentialRampToValueAtTime(0.001, now + 0.18);
+                osc.connect(gain);
+                gain.connect(this.ctx.destination);
+                osc.start(now);
+                osc.stop(now + 0.19);
+            }
+
+            playSelect() {
+                if (!this.enabled) return;
+                this.init();
+                if (!this.ctx) return;
+                const now = this.ctx.currentTime;
+                const osc = this.ctx.createOscillator();
+                const gain = this.ctx.createGain();
+                osc.type = 'sine';
+                osc.frequency.setValueAtTime(440, now);
+                osc.frequency.exponentialRampToValueAtTime(660, now + 0.08);
+                gain.gain.setValueAtTime(0.12, now);
+                gain.gain.exponentialRampToValueAtTime(0.001, now + 0.09);
+                osc.connect(gain);
+                gain.connect(this.ctx.destination);
+                osc.start(now);
+                osc.stop(now + 0.1);
+            }
+
+            playWarning() {
+                if (!this.enabled) return;
+                this.init();
+                if (!this.ctx) return;
+                const now = this.ctx.currentTime;
+                const osc = this.ctx.createOscillator();
+                const gain = this.ctx.createGain();
+                osc.type = 'square';
+                osc.frequency.setValueAtTime(760, now);
+                osc.frequency.setValueAtTime(960, now + 0.06);
+                gain.gain.setValueAtTime(0.06, now);
+                gain.gain.exponentialRampToValueAtTime(0.001, now + 0.12);
+                osc.connect(gain);
+                gain.connect(this.ctx.destination);
+                osc.start(now);
+                osc.stop(now + 0.13);
+            }
+
+            playBossRoar() {
+                if (!this.enabled) return;
+                this.init();
+                if (!this.ctx) return;
+                const now = this.ctx.currentTime;
+                const osc = this.ctx.createOscillator();
+                const gain = this.ctx.createGain();
+                osc.type = 'sawtooth';
+                osc.frequency.setValueAtTime(110, now);
+                osc.frequency.linearRampToValueAtTime(55, now + 0.55);
+                gain.gain.setValueAtTime(0.24, now);
+                gain.gain.exponentialRampToValueAtTime(0.001, now + 0.6);
+                osc.connect(gain);
+                gain.connect(this.ctx.destination);
+                osc.start(now);
+                osc.stop(now + 0.62);
+            }
+
+            playCrash() {
+                if (!this.enabled) return;
+                this.init();
+                if (!this.ctx) return;
+                const now = this.ctx.currentTime;
+                const osc = this.ctx.createOscillator();
+                const gain = this.ctx.createGain();
+                osc.type = 'sawtooth';
+                osc.frequency.setValueAtTime(160, now);
+                osc.frequency.exponentialRampToValueAtTime(32, now + 0.42);
+                gain.gain.setValueAtTime(0.32, now);
+                gain.gain.exponentialRampToValueAtTime(0.001, now + 0.45);
+                osc.connect(gain);
+                gain.connect(this.ctx.destination);
+                osc.start(now);
+                osc.stop(now + 0.46);
+
+                const bufferSize = this.ctx.sampleRate * 0.35;
+                const buffer = this.ctx.createBuffer(1, bufferSize, this.ctx.sampleRate);
+                const data = buffer.getChannelData(0);
+                for (let i = 0; i < bufferSize; i++) data[i] = Math.random() * 2 - 1;
+                const noise = this.ctx.createBufferSource();
+                noise.buffer = buffer;
+
+                const noiseFilter = this.ctx.createBiquadFilter();
+                noiseFilter.type = 'lowpass';
+                noiseFilter.frequency.setValueAtTime(900, now);
+                noiseFilter.frequency.linearRampToValueAtTime(120, now + 0.35);
+
+                const noiseGain = this.ctx.createGain();
+                noiseGain.gain.setValueAtTime(0.28, now);
+                noiseGain.gain.exponentialRampToValueAtTime(0.001, now + 0.35);
+
+                noise.connect(noiseFilter);
+                noiseFilter.connect(noiseGain);
+                noiseGain.connect(this.ctx.destination);
+                noise.start(now);
+            }
+
+            playLocked() {
+                if (!this.enabled) return;
+                this.init();
+                if (!this.ctx) return;
+                const now = this.ctx.currentTime;
+                const osc = this.ctx.createOscillator();
+                const gain = this.ctx.createGain();
+                osc.type = 'sawtooth';
+                osc.frequency.setValueAtTime(150, now);
+                osc.frequency.setValueAtTime(115, now + 0.08);
+                gain.gain.setValueAtTime(0.14, now);
+                gain.gain.exponentialRampToValueAtTime(0.001, now + 0.18);
+                osc.connect(gain);
+                gain.connect(this.ctx.destination);
+                osc.start(now);
+                osc.stop(now + 0.19);
+            }
+
+            playLevelUp() {
+                if (!this.enabled) return;
+                this.init();
+                if (!this.ctx) return;
+                const now = this.ctx.currentTime;
+                const notes = [523.25, 659.25, 783.99, 1046.50];
+                notes.forEach((freq, idx) => {
+                    const osc = this.ctx.createOscillator();
+                    const gain = this.ctx.createGain();
+                    const start = now + idx * 0.075;
+                    osc.type = 'triangle';
+                    osc.frequency.setValueAtTime(freq, start);
+                    gain.gain.setValueAtTime(0.16, start);
+                    gain.gain.exponentialRampToValueAtTime(0.001, start + 0.28);
+                    osc.connect(gain);
+                    gain.connect(this.ctx.destination);
+                    osc.start(start);
+                    osc.stop(start + 0.3);
+                });
+            }
+        }
+
+        // ==========================================
+        // 2. CATÁLOGOS: SKINS, ESTELAS, MUNDOS Y RANGOS
+        // ==========================================
+        const SKINS = [
+            { id: 'neon', name: 'Clásica Neón', unlockLevel: 1, specialSource: null, trailColor: 'rgba(0, 243, 255, ', particleColors: ['#00f3ff', '#ffffff', '#38bdf8'], rotates: false },
+            { id: 'beach', name: 'Playa', unlockLevel: 2, specialSource: null, trailColor: 'rgba(250, 204, 21, ', particleColors: ['#ef4444', '#facc15', '#3b82f6'], rotates: true },
+            { id: 'football', name: 'Fútbol', unlockLevel: 3, specialSource: null, trailColor: 'rgba(255, 255, 255, ', particleColors: ['#ffffff', '#1e293b', '#94a3b8'], rotates: true },
+            { id: 'tennis', name: 'Tenis', unlockLevel: 4, specialSource: null, trailColor: 'rgba(190, 242, 100, ', particleColors: ['#bef264', '#a3e635', '#ffffff'], rotates: true },
+            { id: 'basketball', name: 'Baloncesto', unlockLevel: 5, specialSource: null, trailColor: 'rgba(249, 115, 22, ', particleColors: ['#f97316', '#ea580c', '#fed7aa'], rotates: true },
+            { id: 'eightball', name: 'Billar 8', unlockLevel: 7, specialSource: null, trailColor: 'rgba(148, 163, 184, ', particleColors: ['#1e293b', '#ffffff', '#64748b'], rotates: true },
+            { id: 'pokeball', name: 'Esfera Energía', unlockLevel: 9, specialSource: null, trailColor: 'rgba(244, 63, 94, ', particleColors: ['#ef4444', '#ffffff', '#38bdf8'], rotates: true },
+            { id: 'christmas', name: 'Bola Navidad', unlockLevel: 99, specialSource: 'ADVENT', trailColor: 'rgba(239, 68, 68, ', particleColors: ['#ef4444', '#22c55e', '#facc15'], rotates: true }
+        ];
+
+        const TRAILS = [
+            { id: 'classic', name: 'Clásica', unlockLevel: 1, specialSource: null, icon: '〰️' },
+            { id: 'fire', name: 'Fuego', unlockLevel: 2, specialSource: null, icon: '🔥' },
+            { id: 'electric', name: 'Rayos', unlockLevel: 4, specialSource: null, icon: '⚡' },
+            { id: 'rainbow', name: 'Arcoíris', unlockLevel: 6, specialSource: null, icon: '🌈' },
+            { id: 'gold', name: 'Dorada', unlockLevel: 99, specialSource: 'DAILY', icon: '👑' },
+            { id: 'snow', name: 'Copos Nieve', unlockLevel: 99, specialSource: 'ADVENT', icon: '❄️' },
+            { id: 'music', name: 'Notas', unlockLevel: 99, specialSource: 'CHEST', icon: '🎵' },
+            { id: 'pixel', name: 'Píxeles', unlockLevel: 99, specialSource: 'CHEST', icon: '👾' }
+        ];
+
+        const WORLDS = [
+            {
+                id: 'neon', name: 'Ciudad Neón', desc: 'Noche cyberpunk y láseres', unlockLevel: 1,
+                bossName: '⚠️ TITÁN CIBERNÉTICO',
+                skyTop: '#050811', skyMid: '#091022', skyBot: '#050811',
+                borderBg: '#0c162d', borderLine: '#0ea5e9', borderGlow: '#00f3ff',
+                hudAccent: 'text-cyan-400', blockBody: '#1e1b2e', blockStroke: '#f43f5e',
+                droneBody: '#241336', droneStroke: '#e879f9', projColor: '#fbbf24'
+            },
+            {
+                id: 'beach', name: 'Playa Paradisíaca', desc: 'Sol brillante, mar y sombrillas', unlockLevel: 2,
+                bossName: '⚠️ SOL DE FUEGO',
+                skyTop: '#0284c7', skyMid: '#38bdf8', skyBot: '#bae6fd',
+                borderBg: '#f59e0b', borderLine: '#fde047', borderGlow: '#fef08a',
+                hudAccent: 'text-amber-300', blockBody: '#78350f', blockStroke: '#ef4444',
+                droneBody: '#ea580c', droneStroke: '#fed7aa', projColor: '#f97316'
+            },
+            {
+                id: 'stadium', name: 'Estadio Deportivo', desc: 'Focos nocturnos, césped y vallas', unlockLevel: 4,
+                bossName: '⚠️ DRON ÁRBITRO XL',
+                skyTop: '#064e3b', skyMid: '#047857', skyBot: '#065f46',
+                borderBg: '#14532d', borderLine: '#4ade80', borderGlow: '#86efac',
+                hudAccent: 'text-emerald-300', blockBody: '#991b1b', blockStroke: '#ffffff',
+                droneBody: '#1e293b', droneStroke: '#facc15', projColor: '#38bdf8'
+            },
+            {
+                id: 'space', name: 'Espacio Exterior', desc: 'Nebulosa profunda, asteroides y OVNIs', unlockLevel: 6,
+                bossName: '⚠️ NAVE NODRIZA',
+                skyTop: '#090314', skyMid: '#1e1035', skyBot: '#090314',
+                borderBg: '#1e1b4b', borderLine: '#a855f7', borderGlow: '#d8b4fe',
+                hudAccent: 'text-purple-300', blockBody: '#334155', blockStroke: '#22d3ee',
+                droneBody: '#065f46', droneStroke: '#34d399', projColor: '#f43f5e'
+            }
+        ];
+
+        // Los 8 Rangos Competitivos ordenados de menor a mayor
+        const COMPETITIVE_RANKS = [
+            { id: 'basura', name: 'Basura', minRp: 0, icon: '🗑️', colorClass: 'text-stone-400', aiSkill: 0.56 },
+            { id: 'bronce', name: 'Bronce', minRp: 100, icon: '🥉', colorClass: 'text-amber-600', aiSkill: 0.65 },
+            { id: 'plata', name: 'Plata', minRp: 250, icon: '🥈', colorClass: 'text-slate-300', aiSkill: 0.74 },
+            { id: 'oro', name: 'Oro', minRp: 450, icon: '🥇', colorClass: 'text-yellow-400', aiSkill: 0.82 },
+            { id: 'diamante', name: 'Diamante', minRp: 700, icon: '💎', colorClass: 'text-cyan-300', aiSkill: 0.89 },
+            { id: 'dios', name: 'Dios', minRp: 1000, icon: '⚡', colorClass: 'text-purple-400', aiSkill: 0.95 },
+            { id: 'grandios', name: 'Gran Dios', minRp: 1350, icon: '🔥', colorClass: 'text-rose-400', aiSkill: 1.01 },
+            { id: 'sbl', name: 'SBL', minRp: 1800, icon: '👑', colorClass: 'text-amber-300 rank-sbl-glow', aiSkill: 1.08 }
+        ];
+
+        function getRankInfo(rp) {
+            let currentIdx = 0;
+            for (let i = COMPETITIVE_RANKS.length - 1; i >= 0; i--) {
+                if (rp >= COMPETITIVE_RANKS[i].minRp) {
+                    currentIdx = i;
+                    break;
+                }
+            }
+            const current = COMPETITIVE_RANKS[currentIdx];
+            const next = COMPETITIVE_RANKS[currentIdx + 1] || null;
+            return { current, next, index: currentIdx };
+        }
+
+        /**
+         * Renderizado de la pelota según su Skin
+         */
+        function renderBallSkin(ctx, skinId, x, y, radius, angle = 0, pulsePhase = 0) {
+            ctx.save();
+            ctx.translate(x, y);
+
+            if (skinId === 'neon') {
+                const glowRadius = radius * (1.75 + Math.sin(pulsePhase) * 0.12);
+                const gradient = ctx.createRadialGradient(0, 0, radius * 0.2, 0, 0, glowRadius);
+                gradient.addColorStop(0, 'rgba(255, 255, 255, 0.95)');
+                gradient.addColorStop(0.4, 'rgba(0, 243, 255, 0.75)');
+                gradient.addColorStop(1, 'rgba(0, 119, 255, 0)');
+
+                ctx.beginPath();
+                ctx.arc(0, 0, glowRadius, 0, Math.PI * 2);
+                ctx.fillStyle = gradient;
+                ctx.fill();
+
+                ctx.beginPath();
+                ctx.arc(0, 0, radius, 0, Math.PI * 2);
+                ctx.fillStyle = '#ffffff';
+                ctx.shadowColor = '#00f3ff';
+                ctx.shadowBlur = 14;
+                ctx.fill();
+                ctx.shadowBlur = 0;
+            } else {
+                ctx.rotate(angle);
+                ctx.beginPath();
+                ctx.arc(0, 0, radius, 0, Math.PI * 2);
+                ctx.clip();
+
+                if (skinId === 'football') {
+                    ctx.fillStyle = '#f8fafc';
+                    ctx.fillRect(-radius, -radius, radius * 2, radius * 2);
+                    ctx.fillStyle = '#0f172a';
+                    ctx.strokeStyle = '#334155';
+                    ctx.lineWidth = Math.max(1.2, radius * 0.08);
+
+                    const drawPolygon = (cx, cy, r, sides, rotOffset = 0) => {
+                        ctx.beginPath();
+                        for (let i = 0; i < sides; i++) {
+                            const a = rotOffset + (i * Math.PI * 2) / sides;
+                            const px = cx + Math.cos(a) * r;
+                            const py = cy + Math.sin(a) * r;
+                            if (i === 0) ctx.moveTo(px, py);
+                            else ctx.lineTo(px, py);
+                        }
+                        ctx.closePath();
+                        ctx.fill();
+                    };
+
+                    drawPolygon(0, 0, radius * 0.42, 5, -Math.PI / 2);
+                    for (let i = 0; i < 5; i++) {
+                        const a = -Math.PI / 2 + (i * Math.PI * 2) / 5;
+                        drawPolygon(Math.cos(a) * radius * 0.88, Math.sin(a) * radius * 0.88, radius * 0.36, 5, a);
+                        ctx.beginPath();
+                        ctx.moveTo(Math.cos(a) * radius * 0.4, Math.sin(a) * radius * 0.4);
+                        ctx.lineTo(Math.cos(a) * radius * 0.72, Math.sin(a) * radius * 0.72);
+                        ctx.stroke();
+                    }
+                } else if (skinId === 'basketball') {
+                    ctx.fillStyle = '#ea580c';
+                    ctx.fillRect(-radius, -radius, radius * 2, radius * 2);
+                    ctx.strokeStyle = '#1c1917';
+                    ctx.lineWidth = Math.max(1.6, radius * 0.11);
+                    ctx.beginPath();
+                    ctx.moveTo(-radius, 0); ctx.lineTo(radius, 0);
+                    ctx.moveTo(0, -radius); ctx.lineTo(0, radius);
+                    ctx.stroke();
+                    ctx.beginPath();
+                    ctx.arc(-radius * 0.68, 0, radius * 0.62, -Math.PI * 0.42, Math.PI * 0.42);
+                    ctx.stroke();
+                    ctx.beginPath();
+                    ctx.arc(radius * 0.68, 0, radius * 0.62, Math.PI * 0.58, Math.PI * 1.42);
+                    ctx.stroke();
+                } else if (skinId === 'beach') {
+                    const colors = ['#ef4444', '#ffffff', '#3b82f6', '#ffffff', '#facc15', '#ffffff'];
+                    for (let i = 0; i < 6; i++) {
+                        ctx.beginPath();
+                        ctx.moveTo(0, 0);
+                        ctx.arc(0, 0, radius * 1.1, (i * Math.PI) / 3, ((i + 1) * Math.PI) / 3);
+                        ctx.closePath();
+                        ctx.fillStyle = colors[i];
+                        ctx.fill();
+                    }
+                    ctx.beginPath();
+                    ctx.arc(0, 0, radius * 0.24, 0, Math.PI * 2);
+                    ctx.fillStyle = '#f97316';
+                    ctx.fill();
+                    ctx.lineWidth = 1.5;
+                    ctx.strokeStyle = '#ffffff';
+                    ctx.stroke();
+                } else if (skinId === 'tennis') {
+                    ctx.fillStyle = '#bef264';
+                    ctx.fillRect(-radius, -radius, radius * 2, radius * 2);
+                    ctx.strokeStyle = '#ffffff';
+                    ctx.lineWidth = Math.max(1.8, radius * 0.13);
+                    ctx.beginPath();
+                    ctx.arc(-radius * 0.72, 0, radius * 0.68, -Math.PI * 0.45, Math.PI * 0.45);
+                    ctx.stroke();
+                    ctx.beginPath();
+                    ctx.arc(radius * 0.72, 0, radius * 0.68, Math.PI * 0.55, Math.PI * 1.45);
+                    ctx.stroke();
+                } else if (skinId === 'eightball') {
+                    ctx.fillStyle = '#090d16';
+                    ctx.fillRect(-radius, -radius, radius * 2, radius * 2);
+                    ctx.beginPath();
+                    ctx.arc(0, 0, radius * 0.52, 0, Math.PI * 2);
+                    ctx.fillStyle = '#ffffff';
+                    ctx.fill();
+                    ctx.fillStyle = '#090d16';
+                    ctx.font = `900 ${Math.round(radius * 0.68)}px Inter, sans-serif`;
+                    ctx.textAlign = 'center';
+                    ctx.textBaseline = 'middle';
+                    ctx.fillText('8', 0, radius * 0.04);
+                } else if (skinId === 'pokeball') {
+                    ctx.fillStyle = '#ef4444';
+                    ctx.fillRect(-radius, -radius, radius * 2, radius);
+                    ctx.fillStyle = '#f8fafc';
+                    ctx.fillRect(-radius, 0, radius * 2, radius);
+                    ctx.fillStyle = '#0f172a';
+                    ctx.fillRect(-radius, -radius * 0.14, radius * 2, radius * 0.28);
+                    ctx.beginPath();
+                    ctx.arc(0, 0, radius * 0.34, 0, Math.PI * 2);
+                    ctx.fillStyle = '#0f172a';
+                    ctx.fill();
+                    ctx.beginPath();
+                    ctx.arc(0, 0, radius * 0.2, 0, Math.PI * 2);
+                    ctx.fillStyle = '#ffffff';
+                    ctx.fill();
+                } else if (skinId === 'christmas') {
+                    // Esfera navideña roja y verde con banda dorada y estrellas
+                    ctx.fillStyle = '#dc2626';
+                    ctx.fillRect(-radius, -radius, radius * 2, radius * 2);
+                    ctx.fillStyle = '#15803d';
+                    ctx.fillRect(-radius, -radius * 0.32, radius * 2, radius * 0.64);
+                    ctx.fillStyle = '#facc15';
+                    ctx.fillRect(-radius, -radius * 0.38, radius * 2, radius * 0.08);
+                    ctx.fillRect(-radius, radius * 0.30, radius * 2, radius * 0.08);
+                    ctx.fillStyle = '#fef08a';
+                    for (let sx = -radius * 0.55; sx <= radius * 0.55; sx += radius * 0.55) {
+                        ctx.beginPath();
+                        ctx.arc(sx, 0, radius * 0.12, 0, Math.PI * 2);
+                        ctx.fill();
+                    }
+                }
+
+                const shadeGrad = ctx.createRadialGradient(-radius * 0.3, -radius * 0.3, radius * 0.1, 0, 0, radius);
+                shadeGrad.addColorStop(0, 'rgba(255,255,255,0.35)');
+                shadeGrad.addColorStop(0.65, 'rgba(0,0,0,0)');
+                shadeGrad.addColorStop(1, 'rgba(0,0,0,0.45)');
+                ctx.fillStyle = shadeGrad;
+                ctx.fillRect(-radius, -radius, radius * 2, radius * 2);
+
+                ctx.beginPath();
+                ctx.arc(0, 0, radius, 0, Math.PI * 2);
+                ctx.lineWidth = 1.5;
+                ctx.strokeStyle = 'rgba(255,255,255,0.35)';
+                ctx.stroke();
+            }
+            ctx.restore();
+        }
+
+        /**
+         * Renderizado de la Estela (Trail) equipada
+         */
+        function renderTrailEffect(ctx, trailPoints, radius, trailId, skinTrailColor, timePhase = 0) {
+            if (!trailPoints || trailPoints.length < 2) return;
+            ctx.save();
+
+            if (trailId === 'classic') {
+                for (let i = 0; i < trailPoints.length - 1; i++) {
+                    const ratio = 1 - i / trailPoints.length;
+                    ctx.beginPath();
+                    ctx.moveTo(trailPoints[i].x, trailPoints[i].y);
+                    ctx.lineTo(trailPoints[i + 1].x, trailPoints[i + 1].y);
+                    ctx.strokeStyle = `${skinTrailColor}${ratio * 0.42})`;
+                    ctx.lineWidth = radius * 1.45 * ratio;
+                    ctx.lineCap = 'round';
+                    ctx.stroke();
+                }
+            } else if (trailId === 'fire') {
+                for (let i = 0; i < trailPoints.length; i++) {
+                    const ratio = 1 - i / trailPoints.length;
+                    const p = trailPoints[i];
+                    const jitterY = Math.sin(timePhase * 12 + i) * 3 * (1 - ratio);
+                    ctx.beginPath();
+                    ctx.arc(p.x, p.y + jitterY, radius * 0.95 * ratio, 0, Math.PI * 2);
+                    if (ratio > 0.65) ctx.fillStyle = `rgba(254, 240, 138, ${ratio * 0.8})`;
+                    else if (ratio > 0.35) ctx.fillStyle = `rgba(249, 115, 22, ${ratio * 0.7})`;
+                    else ctx.fillStyle = `rgba(239, 68, 68, ${ratio * 0.5})`;
+                    ctx.fill();
+                }
+            } else if (trailId === 'gold') {
+                for (let i = 0; i < trailPoints.length - 1; i++) {
+                    const ratio = 1 - i / trailPoints.length;
+                    ctx.beginPath();
+                    ctx.moveTo(trailPoints[i].x, trailPoints[i].y);
+                    ctx.lineTo(trailPoints[i + 1].x, trailPoints[i + 1].y);
+                    ctx.strokeStyle = `rgba(250, 204, 21, ${ratio * 0.85})`;
+                    ctx.shadowColor = '#f59e0b';
+                    ctx.shadowBlur = 8;
+                    ctx.lineWidth = radius * 1.4 * ratio;
+                    ctx.lineCap = 'round';
+                    ctx.stroke();
+                }
+            } else if (trailId === 'snow') {
+                ctx.textAlign = 'center';
+                ctx.textBaseline = 'middle';
+                for (let i = 1; i < trailPoints.length; i += 2) {
+                    const ratio = 1 - i / trailPoints.length;
+                    const p = trailPoints[i];
+                    const drift = Math.sin(timePhase * 5 + i) * 5;
+                    ctx.font = `bold ${Math.round(15 * ratio + 6)}px Inter, sans-serif`;
+                    ctx.fillStyle = `rgba(224, 242, 254, ${ratio})`;
+                    ctx.fillText('❄', p.x, p.y + drift);
+                }
+            } else if (trailId === 'rainbow') {
+                for (let i = 0; i < trailPoints.length - 1; i++) {
+                    const ratio = 1 - i / trailPoints.length;
+                    const hue = (i * 22 + timePhase * 180) % 360;
+                    ctx.beginPath();
+                    ctx.moveTo(trailPoints[i].x, trailPoints[i].y);
+                    ctx.lineTo(trailPoints[i + 1].x, trailPoints[i + 1].y);
+                    ctx.strokeStyle = `hsla(${hue}, 95%, 60%, ${ratio * 0.75})`;
+                    ctx.lineWidth = radius * 1.5 * ratio;
+                    ctx.lineCap = 'round';
+                    ctx.stroke();
+                }
+            } else if (trailId === 'electric') {
+                ctx.beginPath();
+                ctx.moveTo(trailPoints[0].x, trailPoints[0].y);
+                for (let i = 1; i < trailPoints.length; i++) {
+                    const ratio = 1 - i / trailPoints.length;
+                    const offset = (i % 2 === 0 ? 1 : -1) * 7 * ratio;
+                    ctx.lineTo(trailPoints[i].x, trailPoints[i].y + offset);
+                }
+                ctx.strokeStyle = '#38bdf8';
+                ctx.shadowColor = '#00f3ff';
+                ctx.shadowBlur = 10;
+                ctx.lineWidth = 3;
+                ctx.stroke();
+                ctx.strokeStyle = '#ffffff';
+                ctx.lineWidth = 1.2;
+                ctx.stroke();
+            } else if (trailId === 'music') {
+                const notes = ['♪', '♫', '♩', '♬'];
+                ctx.textAlign = 'center';
+                ctx.textBaseline = 'middle';
+                for (let i = 1; i < trailPoints.length; i += 3) {
+                    const ratio = 1 - i / trailPoints.length;
+                    const p = trailPoints[i];
+                    const floatY = Math.sin(timePhase * 6 + i) * 6;
+                    ctx.font = `bold ${Math.round(16 * ratio + 6)}px Inter, sans-serif`;
+                    ctx.fillStyle = `rgba(232, 121, 249, ${ratio})`;
+                    ctx.fillText(notes[i % notes.length], p.x, p.y + floatY);
+                }
+            } else if (trailId === 'pixel') {
+                for (let i = 1; i < trailPoints.length; i += 2) {
+                    const ratio = 1 - i / trailPoints.length;
+                    const p = trailPoints[i];
+                    const sz = Math.max(4, radius * 1.1 * ratio);
+                    ctx.fillStyle = i % 4 === 0 ? `rgba(52, 211, 153, ${ratio * 0.85})` : `rgba(16, 185, 129, ${ratio * 0.65})`;
+                    ctx.fillRect(p.x - sz / 2, p.y - sz / 2, sz, sz);
+                }
+            }
+            ctx.restore();
+        }
+
+        // ==========================================
+        // 3. ESTADO GLOBAL Y PERSISTENCIA
+        // ==========================================
+        const canvas = document.getElementById('gameCanvas');
+        const ctx = canvas.getContext('2d');
+        const sound = new SoundEngine();
+
+        // Referencias DOM
+        const mainMenu = document.getElementById('mainMenu');
+        const playBtn = document.getElementById('playBtn');
+        const openCompBtn = document.getElementById('openCompBtn');
+        const menuRankPill = document.getElementById('menuRankPill');
+        const menuRankIcon = document.getElementById('menuRankIcon');
+        const menuRankName = document.getElementById('menuRankName');
+        const menuRankRp = document.getElementById('menuRankRp');
+
+        const openSkinsBtn = document.getElementById('openSkinsBtn');
+        const closeSkinsBtn = document.getElementById('closeSkinsBtn');
+        const confirmSkinBtn = document.getElementById('confirmSkinBtn');
+        const skinsModal = document.getElementById('skinsModal');
+        const tabSkinsBtn = document.getElementById('tabSkinsBtn');
+        const tabTrailsBtn = document.getElementById('tabTrailsBtn');
+        const customizationGrid = document.getElementById('customizationGrid');
+
+        const openMissionsBtn = document.getElementById('openMissionsBtn');
+        const closeMissionsBtn = document.getElementById('closeMissionsBtn');
+        const doneMissionsBtn = document.getElementById('doneMissionsBtn');
+        const missionsModal = document.getElementById('missionsModal');
+        const missionsList = document.getElementById('missionsList');
+        const missionsReadyDot = document.getElementById('missionsReadyDot');
+        const missionsReadyBadge = document.getElementById('missionsReadyBadge');
+
+        const openChestBtn = document.getElementById('openChestBtn');
+        const closeChestBtn = document.getElementById('closeChestBtn');
+        const buyChestBtn = document.getElementById('buyChestBtn');
+        const chestModal = document.getElementById('chestModal');
+        const chestVisualBox = document.getElementById('chestVisualBox');
+        const chestRewardResult = document.getElementById('chestRewardResult');
+        const chestRewardName = document.getElementById('chestRewardName');
+        const chestReadyBadge = document.getElementById('chestReadyBadge');
+
+        const openDailyBtn = document.getElementById('openDailyBtn');
+        const closeDailyBtn = document.getElementById('closeDailyBtn');
+        const claimDailyBtn = document.getElementById('claimDailyBtn');
+        const dailyModal = document.getElementById('dailyModal');
+        const dailyGrid = document.getElementById('dailyGrid');
+        const dailyReadyDot = document.getElementById('dailyReadyDot');
+        const dailyReadyBadge = document.getElementById('dailyReadyBadge');
+
+        const openAdventBtn = document.getElementById('openAdventBtn');
+        const closeAdventBtn = document.getElementById('closeAdventBtn');
+        const doneAdventBtn = document.getElementById('doneAdventBtn');
+        const adventModal = document.getElementById('adventModal');
+        const adventGrid = document.getElementById('adventGrid');
+        const adventBtnIcon = document.getElementById('adventBtnIcon');
+        const adventBtnTitle = document.getElementById('adventBtnTitle');
+        const adventCountdownText = document.getElementById('adventCountdownText');
+        const adventReadyDot = document.getElementById('adventReadyDot');
+        const adventReadyBadge = document.getElementById('adventReadyBadge');
+
+        const compModal = document.getElementById('compModal');
+        const closeCompBtn = document.getElementById('closeCompBtn');
+        const compLobbyView = document.getElementById('compLobbyView');
+        const compSearchingView = document.getElementById('compSearchingView');
+        const compResultView = document.getElementById('compResultView');
+        const compRankIcon = document.getElementById('compRankIcon');
+        const compRankTitle = document.getElementById('compRankTitle');
+        const compRpText = document.getElementById('compRpText');
+        const compRankProgressBar = document.getElementById('compRankProgressBar');
+        const compNextRankHint = document.getElementById('compNextRankHint');
+        const ranksLadderList = document.getElementById('ranksLadderList');
+        const findMatchBtn = document.getElementById('findMatchBtn');
+        const searchDivisionLabel = document.getElementById('searchDivisionLabel');
+        const matchmakingStatusText = document.getElementById('matchmakingStatusText');
+        const compResultBanner = document.getElementById('compResultBanner');
+        const compResultEmoji = document.getElementById('compResultEmoji');
+        const compResultTitle = document.getElementById('compResultTitle');
+        const compResultDesc = document.getElementById('compResultDesc');
+        const compRpDelta = document.getElementById('compRpDelta');
+        const compCoinsDelta = document.getElementById('compCoinsDelta');
+        const compXpDelta = document.getElementById('compXpDelta');
+        const compPlayAgainBtn = document.getElementById('compPlayAgainBtn');
+        const compBackMenuBtn = document.getElementById('compBackMenuBtn');
+
+        const raceHud = document.getElementById('raceHud');
+        const racePlayerPct = document.getElementById('racePlayerPct');
+        const raceRivalName = document.getElementById('raceRivalName');
+        const raceRivalPct = document.getElementById('raceRivalPct');
+        const raceWorldBadge = document.getElementById('raceWorldBadge');
+        const racePlayerBar = document.getElementById('racePlayerBar');
+        const racePlayerMarker = document.getElementById('racePlayerMarker');
+        const raceRivalMarker = document.getElementById('raceRivalMarker');
+        const stunIndicator = document.getElementById('stunIndicator');
+
+        const menuBallPreview = document.getElementById('menuBallPreview');
+        const menuBallCtx = menuBallPreview.getContext('2d');
+        const equippedSkinLabel = document.getElementById('equippedSkinLabel');
+        const equippedTrailLabel = document.getElementById('equippedTrailLabel');
+        const coinCounterDisplay = document.getElementById('coinCounterDisplay');
+
+        const worldSelectorBox = document.getElementById('worldSelectorBox');
+        const prevWorldBtn = document.getElementById('prevWorldBtn');
+        const nextWorldBtn = document.getElementById('nextWorldBtn');
+        const worldNameDisplay = document.getElementById('worldNameDisplay');
+        const worldDescDisplay = document.getElementById('worldDescDisplay');
+        const worldLockBadge = document.getElementById('worldLockBadge');
+        const worldRecordBadge = document.getElementById('worldRecordBadge');
+        const hudWorldLabel = document.getElementById('hudWorldLabel');
+
+        const scoreContainer = document.getElementById('scoreContainer');
+        const currentScoreEl = document.getElementById('currentScore');
+        const hudXpPopupContainer = document.getElementById('hudXpPopupContainer');
+        const bossHud = document.getElementById('bossHud');
+        const bossNameLabel = document.getElementById('bossNameLabel');
+        const bossTimerLabel = document.getElementById('bossTimerLabel');
+        const bossHealthBar = document.getElementById('bossHealthBar');
+
+        const lastScoreDisplay = document.getElementById('lastScoreDisplay');
+        const lastXpGainBadge = document.getElementById('lastXpGainBadge');
+        const bestScoreDisplay = document.getElementById('bestScoreDisplay');
+        const newRecordBadge = document.getElementById('newRecordBadge');
+        const soundToggleBtn = document.getElementById('soundToggleBtn');
+        const iconSoundOn = document.getElementById('iconSoundOn');
+        const iconSoundOff = document.getElementById('iconSoundOff');
+
+        const xpWidget = document.getElementById('xpWidget');
+        const playerLevelBadge = document.getElementById('playerLevelBadge');
+        const xpTextDisplay = document.getElementById('xpTextDisplay');
+        const xpProgressBar = document.getElementById('xpProgressBar');
+        const levelUpBanner = document.getElementById('levelUpBanner');
+        const bannerIcon = document.getElementById('bannerIcon');
+        const bannerTitle = document.getElementById('bannerTitle');
+        const bannerSubtitle = document.getElementById('bannerSubtitle');
+
+        // Estado principal
+        let gameState = 'MENU'; // 'MENU' | 'PLAYING' | 'DYING'
+        let gameMode = 'ARCADE'; // 'ARCADE' | 'COMPETITIVE'
+        let width = window.innerWidth;
+        let height = window.innerHeight;
+        let dpr = Math.min(window.devicePixelRatio || 1, 2);
+
+        // Progresión XP, Nivel, Monedas, Desbloqueos y Rango Competitivo
+        let playerXP = Math.max(0, parseInt(localStorage.getItem('neonPulseXP') || '0', 10) || 0);
+        let playerLevel = Math.max(1, parseInt(localStorage.getItem('neonPulseLevel') || '1', 10) || 1);
+        let playerCoins = Math.max(0, parseInt(localStorage.getItem('neonPulseCoins') || '0', 10) || 0);
+        let playerRP = Math.max(0, parseInt(localStorage.getItem('neonPulseRP') || '0', 10) || 0);
+
+        let unlockedSpecialSkins = JSON.parse(localStorage.getItem('neonPulseSpecialSkins') || '[]');
+        let unlockedSpecialTrails = JSON.parse(localStorage.getItem('neonPulseSpecialTrails') || '[]');
+        let worldRecords = JSON.parse(localStorage.getItem('neonPulseWorldRecords') || '{"neon":0,"beach":0,"stadium":0,"space":0}');
+
+        let sessionXpEarned = 0;
+        let bannerTimeout = null;
+        let activeCustomTab = 'SKINS';
+
+        function getXpRequiredForNextLevel(lvl) {
+            return 100 + (lvl - 1) * 80;
+        }
+
+        function isSkinUnlocked(skin) {
+            if (skin.specialSource) return unlockedSpecialSkins.includes(skin.id);
+            return playerLevel >= skin.unlockLevel;
+        }
+
+        function isTrailUnlocked(trail) {
+            if (trail.specialSource) return unlockedSpecialTrails.includes(trail.id);
+            return playerLevel >= trail.unlockLevel;
+        }
+
+        function saveAllProgress() {
+            localStorage.setItem('neonPulseXP', playerXP.toString());
+            localStorage.setItem('neonPulseLevel', playerLevel.toString());
+            localStorage.setItem('neonPulseCoins', playerCoins.toString());
+            localStorage.setItem('neonPulseRP', playerRP.toString());
+            localStorage.setItem('neonPulseSpecialSkins', JSON.stringify(unlockedSpecialSkins));
+            localStorage.setItem('neonPulseSpecialTrails', JSON.stringify(unlockedSpecialTrails));
+            localStorage.setItem('neonPulseWorldRecords', JSON.stringify(worldRecords));
+        }
+
+        function updateCoinsUI() {
+            coinCounterDisplay.textContent = playerCoins;
+            if (playerCoins >= 50) chestReadyBadge.classList.remove('hidden');
+            else chestReadyBadge.classList.add('hidden');
+        }
+
+        function addCoins(amount) {
+            if (amount <= 0) return;
+            playerCoins += amount;
+            saveAllProgress();
+            updateCoinsUI();
+        }
+
+        function showBanner(title, subtitle, type = 'gold') {
+            if (bannerTimeout) clearTimeout(bannerTimeout);
+            bannerTitle.textContent = title;
+            bannerSubtitle.textContent = subtitle;
+
+            const panel = levelUpBanner.firstElementChild;
+            panel.classList.remove('border-amber-400/70', 'border-rose-500/80', 'border-emerald-400/80');
+            bannerTitle.classList.remove('text-amber-300', 'text-rose-400', 'text-emerald-300');
+
+            if (type === 'warning') {
+                panel.classList.add('border-rose-500/80');
+                bannerTitle.classList.add('text-rose-400');
+                bannerIcon.textContent = '🔒';
+            } else if (type === 'boss') {
+                panel.classList.add('border-emerald-400/80');
+                bannerTitle.classList.add('text-emerald-300');
+                bannerIcon.textContent = '🏆';
+            } else {
+                panel.classList.add('border-amber-400/70');
+                bannerTitle.classList.add('text-amber-300');
+                bannerIcon.textContent = '★';
+            }
+
+            levelUpBanner.classList.remove('opacity-0', '-translate-y-4');
+            levelUpBanner.classList.add('opacity-100', 'translate-y-0');
+
+            bannerTimeout = setTimeout(() => {
+                levelUpBanner.classList.remove('opacity-100', 'translate-y-0');
+                levelUpBanner.classList.add('opacity-0', '-translate-y-4');
+            }, 3200);
+        }
+
+        function showFloatingXp(text, colorClass = 'text-emerald-300') {
+            const span = document.createElement('span');
+            span.className = `xp-toast absolute left-0 top-0 font-arcade text-xs sm:text-sm font-black ${colorClass} drop-shadow-[0_2px_6px_rgba(0,0,0,0.9)] whitespace-nowrap`;
+            span.textContent = text;
+            hudXpPopupContainer.appendChild(span);
+            setTimeout(() => {
+                if (span.parentNode) span.parentNode.removeChild(span);
+            }, 1350);
+        }
+
+        function addXP(amount, showPopup = false) {
+            if (amount <= 0) return;
+            playerXP += amount;
+            sessionXpEarned += amount;
+
+            if (showPopup) showFloatingXp(`+${amount} XP`);
+
+            let leveledUp = false;
+            let unlockedItems = [];
+
+            while (playerXP >= getXpRequiredForNextLevel(playerLevel)) {
+                playerXP -= getXpRequiredForNextLevel(playerLevel);
+                playerLevel++;
+                leveledUp = true;
+
+                WORLDS.forEach(w => { if (w.unlockLevel === playerLevel) unlockedItems.push(`Mundo: ${w.name}`); });
+                SKINS.forEach(s => { if (!s.specialSource && s.unlockLevel === playerLevel) unlockedItems.push(`Pelota: ${s.name}`); });
+                TRAILS.forEach(t => { if (!t.specialSource && t.unlockLevel === playerLevel) unlockedItems.push(`Estela: ${t.name}`); });
+            }
+
+            saveAllProgress();
+            updateXpUI();
+
+            if (leveledUp) {
+                sound.playLevelUp();
+                const unlockText = unlockedItems.length > 0
+                    ? `¡Nuevo! ${unlockedItems.join(' • ')}`
+                    : '¡Sigue sumando puntos para nuevos desbloqueos!';
+                showBanner(`¡SUBISTE AL NIVEL ${playerLevel}!`, unlockText, 'gold');
+                updateWorldUI();
+                buildCustomizationGrid();
+            }
+        }
+
+        function updateXpUI() {
+            const req = getXpRequiredForNextLevel(playerLevel);
+            const pct = Math.min(100, Math.max(0, (playerXP / req) * 100));
+            playerLevelBadge.textContent = playerLevel;
+            xpTextDisplay.textContent = `${playerXP} / ${req} XP`;
+            xpProgressBar.style.width = `${pct}%`;
+        }
+
+        // ==========================================
+        // 4. RECOMPENSAS DIARIAS (7 DÍAS) Y ADVIENTO (1-24 DIC)
+        // ==========================================
+        function getTodayDateKey() {
+            const now = new Date();
+            const y = now.getFullYear();
+            const m = String(now.getMonth() + 1).padStart(2, '0');
+            const d = String(now.getDate()).padStart(2, '0');
+            return `${y}-${m}-${d}`;
+        }
+
+        function getYesterdayDateKey() {
+            const yest = new Date();
+            yest.setDate(yest.getDate() - 1);
+            const y = yest.getFullYear();
+            const m = String(yest.getMonth() + 1).padStart(2, '0');
+            const d = String(yest.getDate()).padStart(2, '0');
+            return `${y}-${m}-${d}`;
+        }
+
+        const DAILY_REWARDS = [
+            { day: 1, icon: '💰', label: '30 Monedas', coins: 30, xp: 0 },
+            { day: 2, icon: '⚡', label: '100 XP', coins: 0, xp: 100 },
+            { day: 3, icon: '💰', label: '50 Monedas', coins: 50, xp: 0 },
+            { day: 4, icon: '⚡', label: '180 XP', coins: 0, xp: 180 },
+            { day: 5, icon: '💰', label: '80 Monedas', coins: 80, xp: 0 },
+            { day: 6, icon: '⚡', label: '280 XP', coins: 0, xp: 280 },
+            { day: 7, icon: '👑', label: 'Estela Dorada + 100 $', coins: 100, xp: 200, trailId: 'gold' }
+        ];
+
+        let dailyState = JSON.parse(localStorage.getItem('neonPulseDailyState') || '{"streak":0,"lastClaimDate":""}');
+
+        function canClaimDailyToday() {
+            return dailyState.lastClaimDate !== getTodayDateKey();
+        }
+
+        function updateDailyUI() {
+            const ready = canClaimDailyToday();
+            dailyReadyDot.classList.toggle('hidden', !ready);
+            dailyReadyBadge.classList.toggle('hidden', !ready);
+
+            const today = getTodayDateKey();
+            const yesterday = getYesterdayDateKey();
+            let effectiveStreak = dailyState.streak;
+            if (dailyState.lastClaimDate && dailyState.lastClaimDate !== today && dailyState.lastClaimDate !== yesterday) {
+                effectiveStreak = 0;
+            }
+            const currentDayIndex = effectiveStreak % 7;
+
+            dailyGrid.innerHTML = '';
+            DAILY_REWARDS.forEach((item, idx) => {
+                const isClaimed = idx < currentDayIndex || (idx === currentDayIndex && !ready && dailyState.lastClaimDate === today);
+                const isTodayTarget = idx === currentDayIndex && ready;
+
+                const card = document.createElement('div');
+                card.className = `rounded-2xl p-2.5 border flex flex-col items-center justify-center text-center gap-1 ${
+                    isTodayTarget
+                        ? 'bg-sky-500/20 border-sky-400 shadow-[0_0_15px_rgba(56,189,248,0.35)]'
+                        : isClaimed
+                            ? 'bg-emerald-950/40 border-emerald-500/40 opacity-75'
+                            : 'bg-slate-900/80 border-slate-700/70 opacity-60'
+                } ${idx === 6 ? 'col-span-3 sm:col-span-2' : ''}`;
+
+                card.innerHTML = `
+                    <span class="text-[10px] font-arcade font-bold uppercase ${isTodayTarget ? 'text-sky-300' : 'text-slate-400'}">Día ${item.day}</span>
+                    <span class="text-2xl my-0.5">${isClaimed ? '✅' : item.icon}</span>
+                    <span class="text-[10px] font-bold text-white leading-tight">${item.label}</span>
+                `;
+                dailyGrid.appendChild(card);
+            });
+
+            if (ready) {
+                claimDailyBtn.textContent = `RECLAMAR DÍA ${currentDayIndex + 1}`;
+                claimDailyBtn.classList.remove('opacity-50', 'cursor-not-allowed');
+            } else {
+                claimDailyBtn.textContent = '✓ RECOMPENSA DE HOY RECLAMADA';
+                claimDailyBtn.classList.add('opacity-50', 'cursor-not-allowed');
+            }
+        }
+
+        function claimDailyReward() {
+            if (!canClaimDailyToday()) {
+                sound.playLocked();
+                return;
+            }
+            const today = getTodayDateKey();
+            const yesterday = getYesterdayDateKey();
+            if (dailyState.lastClaimDate !== yesterday) {
+                dailyState.streak = 0;
+            }
+
+            const reward = DAILY_REWARDS[dailyState.streak % 7];
+            dailyState.streak += 1;
+            dailyState.lastClaimDate = today;
+            localStorage.setItem('neonPulseDailyState', JSON.stringify(dailyState));
+
+            sound.playLevelUp();
+            if (reward.coins) addCoins(reward.coins);
+            if (reward.xp) addXP(reward.xp, false);
+            if (reward.trailId && !unlockedSpecialTrails.includes(reward.trailId)) {
+                unlockedSpecialTrails.push(reward.trailId);
+                selectedTrailId = reward.trailId;
+                localStorage.setItem('neonPulseTrail', selectedTrailId);
+                saveAllProgress();
+                buildCustomizationGrid();
+            }
+
+            showBanner(`¡DÍA ${reward.day} RECLAMADO!`, reward.label, 'gold');
+            updateDailyUI();
+        }
+
+        // Calendario de Adviento (1 al 24 de diciembre)
+        let adventClaimedDays = JSON.parse(localStorage.getItem('neonPulseAdventClaimed') || '[]');
+
+        function getAdventStatus() {
+            const now = new Date();
+            const month = now.getMonth(); // 11 = Diciembre
+            const day = now.getDate();
+
+            if (month === 11) {
+                return { unlocked: true, currentDecDay: Math.min(24, day), msUntilDec1: 0 };
+            }
+
+            // Si estamos antes del 1 de diciembre (ej. noviembre), calcular tiempo hasta el 1 de dic de este año
+            const targetDec1 = new Date(now.getFullYear(), 11, 1, 0, 0, 0);
+            const diff = Math.max(0, targetDec1.getTime() - now.getTime());
+            return { unlocked: false, currentDecDay: 0, msUntilDec1: diff };
+        }
+
+        function getAdventRewardForDay(day) {
+            if (day === 12) return { icon: '❄️', label: 'Estela Copos de Nieve', trailId: 'snow', coins: 40, xp: 100 };
+            if (day === 24) return { icon: '🎄', label: 'Skin Bola Navidad + 200 $', skinId: 'christmas', coins: 200, xp: 350 };
+            if (day % 2 === 1) {
+                const c = 25 + day * 3;
+                return { icon: '💰', label: `+${c} Monedas`, coins: c, xp: 0 };
+            } else {
+                const x = 80 + day * 10;
+                return { icon: '⚡', label: `+${x} XP`, coins: 0, xp: x };
+            }
+        }
+
+        function updateAdventButtonStatus() {
+            const st = getAdventStatus();
+            if (!st.unlocked) {
+                openAdventBtn.classList.add('opacity-70', 'border-slate-700');
+                adventBtnIcon.textContent = '🔒';
+                adventBtnTitle.className = 'text-slate-400';
+
+                const totalSec = Math.floor(st.msUntilDec1 / 1000);
+                const days = Math.floor(totalSec / 86400);
+                const hours = Math.floor((totalSec % 86400) / 3600);
+                const mins = Math.floor((totalSec % 3600) / 60);
+
+                if (days > 0) adventCountdownText.textContent = `Abre en ${days}d ${hours}h`;
+                else adventCountdownText.textContent = `Abre en ${hours}h ${mins}m`;
+
+                adventReadyDot.classList.add('hidden');
+                adventReadyBadge.classList.add('hidden');
+            } else {
+                openAdventBtn.classList.remove('opacity-70', 'border-slate-700');
+                openAdventBtn.classList.add('border-emerald-400/60');
+                adventBtnIcon.textContent = '🎄';
+                adventBtnTitle.className = 'text-emerald-300';
+                adventCountdownText.textContent = `Día ${st.currentDecDay} de Dic`;
+                adventCountdownText.className = 'text-[8px] font-sans font-bold text-emerald-300';
+
+                let hasUnclaimed = false;
+                for (let d = 1; d <= st.currentDecDay; d++) {
+                    if (!adventClaimedDays.includes(d)) hasUnclaimed = true;
+                }
+                adventReadyDot.classList.toggle('hidden', !hasUnclaimed);
+                adventReadyBadge.classList.toggle('hidden', !hasUnclaimed);
+            }
+        }
+
+        function renderAdventModal() {
+            const st = getAdventStatus();
+            adventGrid.innerHTML = '';
+
+            for (let d = 1; d <= 24; d++) {
+                const isClaimed = adventClaimedDays.includes(d);
+                const isAvailable = st.unlocked && d <= st.currentDecDay && !isClaimed;
+                const rew = getAdventRewardForDay(d);
+
+                const cell = document.createElement('button');
+                cell.type = 'button';
+                cell.className = `rounded-xl p-2 border flex flex-col items-center justify-center gap-0.5 transition cursor-pointer ${
+                    isClaimed
+                        ? 'bg-emerald-950/50 border-emerald-500/40 opacity-75'
+                        : isAvailable
+                            ? 'bg-gradient-to-br from-rose-600/30 to-emerald-600/30 border-amber-400 shadow-[0_0_12px_rgba(251,191,36,0.35)] hover:scale-105'
+                            : 'bg-slate-900/85 border-slate-700/70 opacity-55'
+                }`;
+
+                cell.innerHTML = `
+                    <span class="font-arcade text-[10px] font-black ${isAvailable ? 'text-amber-300' : 'text-slate-400'}">${d} DIC</span>
+                    <span class="text-lg">${isClaimed ? '✅' : (isAvailable ? '🎁' : '🔒')}</span>
+                    <span class="text-[8px] font-semibold text-slate-300 truncate w-full text-center">${isClaimed ? 'Abierto' : (d === 12 || d === 24 ? 'Especial' : `Día ${d}`)}</span>
+                `;
+
+                cell.addEventListener('click', () => {
+                    if (isClaimed) return;
+                    if (!isAvailable) {
+                        sound.playLocked();
+                        showBanner('CASILLA CERRADA', `Disponible el ${d} de diciembre`, 'warning');
+                        return;
+                    }
+                    adventClaimedDays.push(d);
+                    localStorage.setItem('neonPulseAdventClaimed', JSON.stringify(adventClaimedDays));
+
+                    sound.playLevelUp();
+                    if (rew.coins) addCoins(rew.coins);
+                    if (rew.xp) addXP(rew.xp, false);
+                    if (rew.trailId && !unlockedSpecialTrails.includes(rew.trailId)) {
+                        unlockedSpecialTrails.push(rew.trailId);
+                        selectedTrailId = rew.trailId;
+                        localStorage.setItem('neonPulseTrail', selectedTrailId);
+                    }
+                    if (rew.skinId && !unlockedSpecialSkins.includes(rew.skinId)) {
+                        unlockedSpecialSkins.push(rew.skinId);
+                        selectedSkinId = rew.skinId;
+                        localStorage.setItem('neonPulseSkin', selectedSkinId);
+                    }
+                    saveAllProgress();
+                    buildCustomizationGrid();
+                    updateAdventButtonStatus();
+                    renderAdventModal();
+                    showBanner(`¡ADVIENTO DÍA ${d}!`, rew.label, 'boss');
+                });
+
+                adventGrid.appendChild(cell);
+            }
+        }
+
+        // ==========================================
+        // 5. SISTEMA DE MISIONES / RETOS DINÁMICOS
+        // ==========================================
+        const MISSION_TEMPLATES = [
+            { type: 'SCORE_TOTAL', desc: 'Supera {target} obstáculos en total', targets: [15, 30, 50], xp: 120, coins: 25 },
+            { type: 'COLLECT_COINS', desc: 'Recoge {target} monedas doradas', targets: [10, 20, 35], xp: 100, coins: 30 },
+            { type: 'PLAY_GAMES', desc: 'Juega {target} partidas completas', targets: [3, 5, 8], xp: 90, coins: 20 },
+            { type: 'WORLD_SCORE', worldId: 'neon', desc: 'Supera {target} obstáculos en Ciudad Neón', targets: [12, 25], xp: 130, coins: 25 },
+            { type: 'WIN_COMP', desc: 'Gana {target} carrera(s) en Competitivo 1v1', targets: [1, 3], xp: 180, coins: 45 },
+            { type: 'DEFEAT_BOSS', desc: 'Sobrevive a {target} Mega Jefe(s)', targets: [1, 2], xp: 200, coins: 45 }
+        ];
+
+        function generateSingleMission(existingTypes = []) {
+            const pool = MISSION_TEMPLATES.filter(t => !existingTypes.includes(t.type + (t.worldId || '')));
+            const tpl = (pool.length > 0 ? pool : MISSION_TEMPLATES)[Math.floor(Math.random() * (pool.length > 0 ? pool.length : MISSION_TEMPLATES.length))];
+            const tierIdx = Math.floor(Math.random() * tpl.targets.length);
+            const target = tpl.targets[tierIdx];
+            return {
+                id: Date.now() + Math.random(),
+                type: tpl.type,
+                worldId: tpl.worldId || null,
+                desc: tpl.desc.replace('{target}', target),
+                target: target,
+                progress: 0,
+                xpReward: tpl.xp + tierIdx * 40,
+                coinReward: tpl.coins + tierIdx * 10
+            };
+        }
+
+        let activeMissions = JSON.parse(localStorage.getItem('neonPulseMissions') || 'null');
+        if (!Array.isArray(activeMissions) || activeMissions.length < 3) {
+            activeMissions = [];
+            for (let i = 0; i < 3; i++) {
+                activeMissions.push(generateSingleMission(activeMissions.map(m => m.type + (m.worldId || ''))));
+            }
+            localStorage.setItem('neonPulseMissions', JSON.stringify(activeMissions));
+        }
+
+        function saveMissions() {
+            localStorage.setItem('neonPulseMissions', JSON.stringify(activeMissions));
+            updateMissionsNotification();
+        }
+
+        function updateMissionsNotification() {
+            const hasReady = activeMissions.some(m => m.progress >= m.target);
+            missionsReadyDot.classList.toggle('hidden', !hasReady);
+            missionsReadyBadge.classList.toggle('hidden', !hasReady);
+        }
+
+        function trackMissionProgress(eventType, amount = 1, worldId = null) {
+            let anyNewlyCompleted = false;
+            activeMissions.forEach(m => {
+                if (m.progress >= m.target) return;
+                if (m.type === eventType) {
+                    if (!m.worldId || m.worldId === worldId) {
+                        m.progress = Math.min(m.target, m.progress + amount);
+                        if (m.progress >= m.target) anyNewlyCompleted = true;
+                    }
+                }
+            });
+            saveMissions();
+            if (anyNewlyCompleted && gameState === 'PLAYING') {
+                showFloatingXp('¡Misión lista!', 'text-amber-300');
+            }
+        }
+
+        function renderMissionsModal() {
+            missionsList.innerHTML = '';
+            activeMissions.forEach((m, index) => {
+                const isComplete = m.progress >= m.target;
+                const pct = Math.min(100, Math.round((m.progress / m.target) * 100));
+
+                const card = document.createElement('div');
+                card.className = `rounded-2xl p-3.5 border ${isComplete ? 'bg-emerald-950/50 border-emerald-400/70 shadow-[0_0_15px_rgba(52,211,153,0.2)]' : 'bg-slate-900/80 border-slate-700/80'} flex flex-col gap-2`;
+
+                card.innerHTML = `
+                    <div class="flex justify-between items-start gap-2">
+                        <span class="text-xs sm:text-sm font-bold text-white leading-snug">${m.desc}</span>
+                        <div class="flex items-center gap-1.5 shrink-0">
+                            <span class="text-[10px] font-bold px-2 py-0.5 rounded bg-cyan-500/20 text-cyan-300">+${m.xpReward} XP</span>
+                            <span class="text-[10px] font-bold px-2 py-0.5 rounded bg-amber-500/20 text-amber-300">+${m.coinReward} $</span>
+                        </div>
+                    </div>
+                    <div class="flex items-center gap-3">
+                        <div class="flex-1 h-2 bg-slate-950 rounded-full overflow-hidden border border-slate-700">
+                            <div class="h-full ${isComplete ? 'bg-emerald-400' : 'bg-cyan-400'} transition-all" style="width: ${pct}%"></div>
+                        </div>
+                        <span class="font-arcade text-[11px] font-bold text-slate-300">${m.progress}/${m.target}</span>
+                    </div>
+                `;
+
+                if (isComplete) {
+                    const claimBtn = document.createElement('button');
+                    claimBtn.className = 'w-full py-2 mt-1 rounded-xl font-arcade text-xs font-black uppercase tracking-wider bg-emerald-400 text-slate-950 hover:bg-emerald-300 active:scale-95 transition cursor-pointer';
+                    claimBtn.textContent = 'RECLAMAR RECOMPENSA';
+                    claimBtn.addEventListener('click', () => {
+                        sound.playLevelUp();
+                        addXP(m.xpReward, false);
+                        addCoins(m.coinReward);
+                        showBanner('¡MISIÓN COMPLETADA!', `+${m.xpReward} XP y +${m.coinReward} Monedas`, 'boss');
+                        const existing = activeMissions.map(item => item.type + (item.worldId || ''));
+                        activeMissions[index] = generateSingleMission(existing);
+                        saveMissions();
+                        renderMissionsModal();
+                    });
+                    card.appendChild(claimBtn);
+                }
+
+                missionsList.appendChild(card);
+            });
+        }
+
+        // ==========================================
+        // 6. MODO COMPETITIVO 1v1 (CARRERA A LA META)
+        // ==========================================
+        const RIVAL_NAMES = ['ShadowPulse', 'NeoStriker', 'TurboBall', 'Vortex_99', 'CyberJump', 'NovaRunner', 'KairoX', 'BlitzBot', 'ApexOrb', 'ZeroGravity'];
+        let matchmakingTimer = null;
+
+        const compRace = {
+            active: false,
+            goalDistance: 4200,
+            playerDistance: 0,
+            rivalDistance: 0,
+            rivalY: 0,
+            rivalVy: 0,
+            rivalRotation: 0,
+            rivalTrail: [],
+            rivalName: 'Rival',
+            rivalSkinId: 'football',
+            rivalTrailId: 'fire',
+            rivalSkill: 0.7,
+            rivalStunTimer: 0,
+            playerStunTimer: 0
+        };
+
+        function updateCompetitiveUI() {
+            const { current, next } = getRankInfo(playerRP);
+
+            // Actualizar píldora del menú
+            menuRankIcon.textContent = current.icon;
+            menuRankName.textContent = current.name.toUpperCase();
+            menuRankName.className = `font-arcade font-bold ${current.colorClass}`;
+            menuRankRp.textContent = `${playerRP} RP`;
+
+            // Actualizar modal competitivo
+            compRankIcon.textContent = current.icon;
+            compRankTitle.textContent = current.name.toUpperCase();
+            compRankTitle.className = `font-arcade text-2xl sm:text-3xl font-black uppercase ${current.colorClass}`;
+            compRpText.textContent = `${playerRP} RP`;
+            searchDivisionLabel.textContent = current.name;
+
+            if (next) {
+                const spanRp = next.minRp - current.minRp;
+                const progressRp = playerRP - current.minRp;
+                const pct = Math.min(100, Math.max(0, (progressRp / spanRp) * 100));
+                compRankProgressBar.style.width = `${pct}%`;
+                compNextRankHint.textContent = `Siguiente rango: ${next.name} (${next.minRp} RP)`;
+            } else {
+                compRankProgressBar.style.width = '100%';
+                compNextRankHint.textContent = '¡Has alcanzado el rango máximo SBL!';
+            }
+
+            // Escalera de los 8 rangos
+            ranksLadderList.innerHTML = '';
+            COMPETITIVE_RANKS.forEach(r => {
+                const isCurrent = r.id === current.id;
+                const badge = document.createElement('div');
+                badge.className = `rounded-xl p-1.5 border flex flex-col items-center justify-center ${
+                    isCurrent
+                        ? 'bg-fuchsia-500/20 border-fuchsia-400 shadow-[0_0_10px_rgba(217,70,239,0.3)]'
+                        : 'bg-slate-950/70 border-slate-800 opacity-70'
+                }`;
+                badge.innerHTML = `
+                    <span class="text-sm leading-none">${r.icon}</span>
+                    <span class="font-arcade text-[8px] font-bold mt-0.5 truncate max-w-full ${r.colorClass}">${r.name}</span>
+                    <span class="text-[7px] text-slate-400">${r.minRp}+</span>
+                `;
+                ranksLadderList.appendChild(badge);
+            });
+        }
+
+        function openCompetitiveLobby() {
+            updateCompetitiveUI();
+            compLobbyView.classList.remove('hidden');
+            compSearchingView.classList.add('hidden');
+            compResultView.classList.add('hidden');
+            compModal.classList.remove('hidden');
+        }
+
+        function startMatchmaking() {
+            sound.playSelect();
+            compLobbyView.classList.add('hidden');
+            compResultView.classList.add('hidden');
+            compSearchingView.classList.remove('hidden');
+            matchmakingStatusText.textContent = 'Buscando oponente...';
+
+            if (matchmakingTimer) clearTimeout(matchmakingTimer);
+            matchmakingTimer = setTimeout(() => {
+                const { current } = getRankInfo(playerRP);
+                const randomWorldIdx = Math.floor(Math.random() * WORLDS.length);
+                const randomSkin = SKINS[Math.floor(Math.random() * SKINS.length)].id;
+                const randomTrail = TRAILS[Math.floor(Math.random() * TRAILS.length)].id;
+                const randomName = RIVAL_NAMES[Math.floor(Math.random() * RIVAL_NAMES.length)];
+
+                compRace.rivalName = randomName;
+                compRace.rivalSkinId = randomSkin;
+                compRace.rivalTrailId = randomTrail;
+                compRace.rivalSkill = current.aiSkill;
+
+                matchmakingStatusText.textContent = `¡Rival encontrado: ${randomName}!`;
+                sound.playLevelUp();
+
+                setTimeout(() => {
+                    compModal.classList.add('hidden');
+                    startCompetitiveRace(randomWorldIdx);
+                }, 750);
+            }, 1300);
+        }
+
+        function startCompetitiveRace(randomWorldIdx) {
+            sound.init();
+            gameMode = 'COMPETITIVE';
+            gameState = 'PLAYING';
+            selectedWorldIndex = randomWorldIdx;
+
+            score = 0;
+            sessionXpEarned = 0;
+            gameTime = 0;
+            difficultyMultiplier = 1.15;
+            obstacles = [];
+            coins = [];
+            particles = [];
+            boss.active = false;
+            bossHud.classList.add('hidden');
+            scoreContainer.classList.add('opacity-0');
+
+            // Configurar carrera a la meta
+            compRace.active = true;
+            compRace.goalDistance = 4400;
+            compRace.playerDistance = 0;
+            compRace.rivalDistance = 0;
+            compRace.rivalY = height * 0.45;
+            compRace.rivalVy = 0;
+            compRace.rivalRotation = 0;
+            compRace.rivalTrail = [];
+            compRace.rivalStunTimer = 0;
+            compRace.playerStunTimer = 0;
+
+            const world = getCurrentWorld();
+            raceWorldBadge.textContent = `🏁 ${world.name.toUpperCase()}`;
+            raceRivalName.textContent = compRace.rivalName;
+            racePlayerPct.textContent = '0%';
+            raceRivalPct.textContent = '0%';
+            racePlayerBar.style.width = '0%';
+            racePlayerMarker.style.left = '0%';
+            raceRivalMarker.style.left = '0%';
+            stunIndicator.classList.add('hidden');
+
+            raceHud.classList.remove('hidden');
+            raceHud.classList.add('flex');
+
+            spawnTimer = 0.2;
+            nextSpawnInterval = 1.25;
+            coinSpawnTimer = 1.5;
+
+            mainMenu.classList.add('opacity-0', 'pointer-events-none');
+            xpWidget.classList.add('opacity-80', 'scale-95');
+
+            player.reset();
+            player.jump();
+        }
+
+        function updateCompetitiveRace(dt) {
+            if (!compRace.active) return;
+
+            // Actualizar aturdimientos
+            if (compRace.playerStunTimer > 0) {
+                compRace.playerStunTimer = Math.max(0, compRace.playerStunTimer - dt);
+                stunIndicator.classList.remove('hidden');
+            } else {
+                stunIndicator.classList.add('hidden');
+            }
+
+            if (compRace.rivalStunTimer > 0) {
+                compRace.rivalStunTimer = Math.max(0, compRace.rivalStunTimer - dt);
+            }
+
+            // Velocidad de avance horizontal hacia la meta
+            const baseRaceSpeed = 295 * difficultyMultiplier;
+            const playerSpeed = compRace.playerStunTimer > 0 ? baseRaceSpeed * 0.28 : baseRaceSpeed;
+            const rivalBaseSpeed = baseRaceSpeed * (compRace.rivalSkill + Math.sin(gameTime * 1.8) * 0.08);
+            const rivalSpeed = compRace.rivalStunTimer > 0 ? rivalBaseSpeed * 0.25 : rivalBaseSpeed;
+
+            compRace.playerDistance += playerSpeed * dt;
+            compRace.rivalDistance += rivalSpeed * dt;
+
+            // IA visual del rival esquivando obstáculos cercanos
+            let desiredY = height * 0.5 + Math.sin(gameTime * 2.1) * (height * 0.22);
+            for (const obs of obstacles) {
+                if (obs.x > player.x - 30 && obs.x < player.x + 260) {
+                    if (obs.type === 'SPIKE_BLOCK') {
+                        desiredY = obs.y < height * 0.5 ? height - BOUNDARY_MARGIN - 55 : BOUNDARY_MARGIN + 55;
+                        break;
+                    } else if (obs.type === 'DRONE' || obs.type === 'PROJECTILE') {
+                        desiredY = obs.y < height * 0.5 ? obs.y + 110 : obs.y - 110;
+                        break;
+                    }
+                }
+            }
+            desiredY = Math.max(BOUNDARY_MARGIN + 35, Math.min(height - BOUNDARY_MARGIN - 35, desiredY));
+            compRace.rivalY += (desiredY - compRace.rivalY) * 4.2 * dt;
+            compRace.rivalRotation += 4.5 * dt;
+
+            // Posición relativa en pantalla del rival según diferencia de distancia
+            const deltaDist = compRace.rivalDistance - compRace.playerDistance;
+            const rivalScreenX = player.x + deltaDist * 0.45;
+            compRace.rivalTrail.unshift({ x: rivalScreenX, y: compRace.rivalY });
+            for (let i = 1; i < compRace.rivalTrail.length; i++) {
+                compRace.rivalTrail[i].x -= playerSpeed * dt;
+            }
+            if (compRace.rivalTrail.length > 18) compRace.rivalTrail.pop();
+
+            // Actualizar barra superior de carrera
+            const pPct = Math.min(100, Math.max(0, (compRace.playerDistance / compRace.goalDistance) * 100));
+            const rPct = Math.min(100, Math.max(0, (compRace.rivalDistance / compRace.goalDistance) * 100));
+
+            racePlayerPct.textContent = `${Math.floor(pPct)}%`;
+            raceRivalPct.textContent = `${Math.floor(rPct)}%`;
+            racePlayerBar.style.width = `${pPct}%`;
+            racePlayerMarker.style.left = `calc(${pPct}% - 8px)`;
+            raceRivalMarker.style.left = `calc(${rPct}% - 7px)`;
+
+            // Comprobar llegada a la meta
+            if (compRace.playerDistance >= compRace.goalDistance) {
+                finishCompetitiveRace(true);
+            } else if (compRace.rivalDistance >= compRace.goalDistance) {
+                finishCompetitiveRace(false);
+            }
+        }
+
+        function drawCompetitiveElements(ctx) {
+            if (!compRace.active) return;
+
+            // Dibujar al jugador rival si está dentro del campo de visión
+            const deltaDist = compRace.rivalDistance - compRace.playerDistance;
+            const rivalScreenX = player.x + deltaDist * 0.45;
+
+            if (rivalScreenX > -60 && rivalScreenX < width + 60) {
+                ctx.save();
+                ctx.globalAlpha = compRace.rivalStunTimer > 0 ? 0.45 : 0.85;
+                const rSkin = SKINS.find(s => s.id === compRace.rivalSkinId) || SKINS[0];
+                renderTrailEffect(ctx, compRace.rivalTrail, player.radius * 0.9, compRace.rivalTrailId, rSkin.trailColor, gameTime * 6);
+                renderBallSkin(ctx, rSkin.id, rivalScreenX, compRace.rivalY, player.radius * 0.92, compRace.rivalRotation, gameTime * 6);
+
+                // Etiqueta flotante del rival
+                ctx.font = 'bold 10px Orbitron, sans-serif';
+                ctx.fillStyle = '#fda4af';
+                ctx.textAlign = 'center';
+                ctx.fillText(compRace.rivalName, rivalScreenX, compRace.rivalY - player.radius - 10);
+                ctx.restore();
+            }
+
+            // Dibujar la línea de Meta física cuando falten menos de 900 unidades
+            const remaining = compRace.goalDistance - compRace.playerDistance;
+            if (remaining < 900) {
+                const finishX = player.x + remaining * 0.65;
+                ctx.save();
+                const squareSize = 14;
+                for (let y = BOUNDARY_MARGIN; y < height - BOUNDARY_MARGIN; y += squareSize) {
+                    const row = Math.floor((y - BOUNDARY_MARGIN) / squareSize);
+                    for (let col = 0; col < 2; col++) {
+                        ctx.fillStyle = (row + col) % 2 === 0 ? '#ffffff' : '#0f172a';
+                        ctx.fillRect(finishX + col * squareSize, y, squareSize, squareSize);
+                    }
+                }
+                ctx.fillStyle = '#facc15';
+                ctx.font = '900 13px Orbitron, sans-serif';
+                ctx.textAlign = 'center';
+                ctx.fillText('META', finishX + squareSize, BOUNDARY_MARGIN + 22);
+                ctx.restore();
+            }
+        }
+
+        function finishCompetitiveRace(playerWon) {
+            compRace.active = false;
+            gameState = 'MENU';
+            gameMode = 'ARCADE';
+            obstacles = [];
+            coins = [];
+
+            raceHud.classList.add('hidden');
+            raceHud.classList.remove('flex');
+            xpWidget.classList.remove('opacity-80', 'scale-95');
+            mainMenu.classList.remove('opacity-0', 'pointer-events-none');
+
+            const oldRank = getRankInfo(playerRP).current;
+
+            if (playerWon) {
+                sound.playLevelUp();
+                const rpGain = 35;
+                const coinGain = 40;
+                const xpGain = 120;
+
+                playerRP += rpGain;
+                addCoins(coinGain);
+                addXP(xpGain, false);
+                trackMissionProgress('WIN_COMP', 1);
+
+                compResultBanner.className = 'w-full rounded-2xl p-4 mb-3 border bg-emerald-950/60 border-emerald-400/70';
+                compResultEmoji.textContent = '🏆';
+                compResultTitle.textContent = '¡VICTORIA!';
+                compResultTitle.className = 'font-arcade text-2xl font-black uppercase tracking-wide text-emerald-300';
+                compResultDesc.textContent = `Venciste a ${compRace.rivalName} en la carrera`;
+                compRpDelta.textContent = `+${rpGain} RP`;
+                compRpDelta.className = 'font-arcade text-sm font-black text-emerald-400';
+                compCoinsDelta.textContent = `+${coinGain} $`;
+                compXpDelta.textContent = `+${xpGain} XP`;
+            } else {
+                sound.playCrash();
+                const rpLoss = 20;
+                const coinGain = 10;
+                const xpGain = 35;
+
+                playerRP = Math.max(0, playerRP - rpLoss);
+                addCoins(coinGain);
+                addXP(xpGain, false);
+
+                compResultBanner.className = 'w-full rounded-2xl p-4 mb-3 border bg-rose-950/60 border-rose-500/70';
+                compResultEmoji.textContent = '🥈';
+                compResultTitle.textContent = 'DERROTA';
+                compResultTitle.className = 'font-arcade text-2xl font-black uppercase tracking-wide text-rose-400';
+                compResultDesc.textContent = `${compRace.rivalName} cruzó la meta primero`;
+                compRpDelta.textContent = `-${rpLoss} RP`;
+                compRpDelta.className = 'font-arcade text-sm font-black text-rose-400';
+                compCoinsDelta.textContent = `+${coinGain} $`;
+                compXpDelta.textContent = `+${xpGain} XP`;
+            }
+
+            saveAllProgress();
+            updateCompetitiveUI();
+            player.reset();
+
+            const newRank = getRankInfo(playerRP).current;
+            if (newRank.minRp > oldRank.minRp) {
+                showBanner(`¡ASCENSO A ${newRank.name.toUpperCase()}!`, `Has subido a la división ${newRank.name}`, 'boss');
+            }
+
+            compLobbyView.classList.add('hidden');
+            compSearchingView.classList.add('hidden');
+            compResultView.classList.remove('hidden');
+            compModal.classList.remove('hidden');
+        }
+
+        // Selección guardada de Skin, Estela, Mundo y Récord
+        let selectedSkinId = localStorage.getItem('neonPulseSkin') || 'neon';
+        const savedSkinObj = SKINS.find(s => s.id === selectedSkinId);
+        if (!savedSkinObj || !isSkinUnlocked(savedSkinObj)) selectedSkinId = 'neon';
+
+        let selectedTrailId = localStorage.getItem('neonPulseTrail') || 'classic';
+        const savedTrailObj = TRAILS.find(t => t.id === selectedTrailId);
+        if (!savedTrailObj || !isTrailUnlocked(savedTrailObj)) selectedTrailId = 'classic';
+
+        let selectedWorldIndex = parseInt(localStorage.getItem('neonPulseWorld') || '0', 10);
+        if (isNaN(selectedWorldIndex) || selectedWorldIndex < 0 || selectedWorldIndex >= WORLDS.length) selectedWorldIndex = 0;
+        if (playerLevel < WORLDS[selectedWorldIndex].unlockLevel) selectedWorldIndex = 0;
+        let browsingWorldIndex = selectedWorldIndex;
+
+        function getCurrentSkin() { return SKINS.find(s => s.id === selectedSkinId) || SKINS[0]; }
+        function getCurrentTrail() { return TRAILS.find(t => t.id === selectedTrailId) || TRAILS[0]; }
+        function getCurrentWorld() { return WORLDS[selectedWorldIndex] || WORLDS[0]; }
+
+        let score = 0;
+        let lastScore = 0;
+        let bestScore = parseInt(localStorage.getItem('neonPulseBestScore') || '0', 10);
+        let gameTime = 0;
+        let difficultyMultiplier = 1;
+        let screenShake = 0;
+        let deathTimer = 0;
+        let nextBossScore = 20;
+
+        const BOUNDARY_MARGIN = 20;
+        let gravity = 1550;
+        let jumpImpulse = -540;
+
+        // ==========================================
+        // 7. ENTIDADES DEL JUEGO (JUGADOR Y JEFE)
+        // ==========================================
+        const player = {
+            x: 0, y: 0, vy: 0, radius: 17, rotation: 0,
+            trail: [], maxTrail: 22, alive: true, pulsePhase: 0,
+
+            reset() {
+                this.radius = Math.max(14, Math.min(20, Math.min(width, height) * 0.026));
+                this.x = width < 640 ? width * 0.22 : width * 0.25;
+                this.y = height * 0.5;
+                this.vy = 0;
+                this.rotation = 0;
+                this.trail = [];
+                this.alive = true;
+                this.pulsePhase = 0;
+            },
+
+            jump() {
+                if (!this.alive) return;
+                this.vy = jumpImpulse;
+                sound.playJump();
+                const skin = getCurrentSkin();
+                spawnParticles(this.x, this.y + this.radius * 0.6, 10, skin.particleColors[0], 140, Math.PI * 0.5, 0.9);
+            },
+
+            update(dt) {
+                this.pulsePhase += dt * 6;
+                const skin = getCurrentSkin();
+
+                if (gameState === 'MENU') {
+                    this.x = width < 640 ? width * 0.22 : width * 0.25;
+                    this.y = height * 0.5 + Math.sin(this.pulsePhase * 0.6) * 24;
+                    if (skin.rotates) this.rotation += 2.2 * dt;
+                    this.recordTrail(dt);
+                    return;
+                }
+
+                if (!this.alive) return;
+
+                this.vy += gravity * dt;
+                const maxFallSpeed = height * 1.35;
+                if (this.vy > maxFallSpeed) this.vy = maxFallSpeed;
+                this.y += this.vy * dt;
+
+                if (skin.rotates) {
+                    this.rotation += (3.8 * difficultyMultiplier + this.vy * 0.004) * dt;
+                }
+
+                const minY = BOUNDARY_MARGIN + this.radius;
+                const maxY = height - BOUNDARY_MARGIN - this.radius;
+                const world = getCurrentWorld();
+
+                if (this.y <= minY) {
+                    this.y = minY;
+                    if (this.vy < 0) {
+                        this.vy = Math.abs(this.vy) * 0.35;
+                        sound.playWallBounce();
+                        spawnParticles(this.x, BOUNDARY_MARGIN, 7, world.borderLine, 110, Math.PI * 0.5, 1.1);
+                    }
+                } else if (this.y >= maxY) {
+                    this.y = maxY;
+                    if (this.vy > 0) {
+                        this.vy = -Math.abs(this.vy) * 0.42;
+                        if (Math.abs(this.vy) > 60) {
+                            sound.playWallBounce();
+                            spawnParticles(this.x, height - BOUNDARY_MARGIN, 7, world.borderLine, 110, -Math.PI * 0.5, 1.1);
+                        } else {
+                            this.vy = 0;
+                        }
+                    }
+                }
+
+                this.recordTrail(dt);
+            },
+
+            recordTrail(dt) {
+                const scrollSpeed = (260 * difficultyMultiplier) * dt;
+                for (let i = 0; i < this.trail.length; i++) this.trail[i].x -= scrollSpeed;
+                this.trail.unshift({ x: this.x, y: this.y });
+                if (this.trail.length > this.maxTrail) this.trail.pop();
+            },
+
+            draw(ctx) {
+                if (!this.alive) return;
+                ctx.save();
+                if (gameMode === 'COMPETITIVE' && compRace.playerStunTimer > 0) {
+                    ctx.globalAlpha = Math.sin(gameTime * 35) > 0 ? 0.35 : 0.85;
+                }
+                const skin = getCurrentSkin();
+                renderTrailEffect(ctx, this.trail, this.radius, selectedTrailId, skin.trailColor, this.pulsePhase);
+                renderBallSkin(ctx, skin.id, this.x, this.y, this.radius, this.rotation, this.pulsePhase);
+                ctx.restore();
+            }
+        };
+
+        // Entidad Jefe (Boss)
+        const boss = {
+            active: false, x: 0, y: 0, radius: 46, timer: 0, maxDuration: 15, attackCooldown: 0, phase: 0,
+
+            spawn() {
+                this.active = true;
+                this.radius = Math.max(38, Math.min(54, Math.min(width, height) * 0.068));
+                this.x = width + 80;
+                this.y = height * 0.5;
+                this.timer = this.maxDuration;
+                this.attackCooldown = 1.4;
+                this.phase = 0;
+
+                const world = getCurrentWorld();
+                bossNameLabel.textContent = world.bossName;
+                bossHud.classList.remove('hidden');
+                bossHud.classList.add('flex');
+                sound.playBossRoar();
+                screenShake = 10;
+            },
+
+            update(dt) {
+                if (!this.active) return;
+
+                const targetX = width - this.radius - (width < 640 ? 28 : 65);
+                this.x += (targetX - this.x) * 3.5 * dt;
+
+                this.phase += dt * 2.4;
+                const playableTop = BOUNDARY_MARGIN + this.radius + 15;
+                const playableBottom = height - BOUNDARY_MARGIN - this.radius - 15;
+                const midY = (playableTop + playableBottom) * 0.5;
+                const amp = (playableBottom - playableTop) * 0.42;
+                this.y = midY + Math.sin(this.phase) * amp;
+
+                this.timer -= dt;
+                const pct = Math.max(0, (this.timer / this.maxDuration) * 100);
+                bossHealthBar.style.width = `${pct}%`;
+                bossTimerLabel.textContent = `${Math.max(0, this.timer).toFixed(1)}s`;
+
+                this.attackCooldown -= dt;
+                if (this.attackCooldown <= 0 && this.timer > 1.2) {
+                    this.attackCooldown = Math.max(0.85, 1.35 - (difficultyMultiplier - 1) * 0.25);
+                    this.firePattern();
+                }
+
+                if (player.alive && Math.hypot(player.x - this.x, player.y - this.y) < (player.radius + this.radius) * 0.88) {
+                    handleObstacleHit();
+                    return;
+                }
+
+                if (this.timer <= 0) this.defeat();
+            },
+
+            firePattern() {
+                sound.playWarning();
+                const offsets = [0, (Math.random() > 0.5 ? 1 : -1) * Math.max(95, height * 0.22)];
+                offsets.forEach(off => {
+                    const targetY = Math.max(BOUNDARY_MARGIN + 22, Math.min(height - BOUNDARY_MARGIN - 22, this.y + off));
+                    obstacles.push({
+                        type: 'PROJECTILE', state: 'WARNING',
+                        warningTimer: 0.65, maxWarning: 0.65,
+                        x: this.x - this.radius, y: targetY, w: 58, h: 13,
+                        vx: -680 * Math.min(1.45, difficultyMultiplier),
+                        passed: false, fromBoss: true
+                    });
+                });
+            },
+
+            defeat() {
+                this.active = false;
+                bossHud.classList.add('hidden');
+                bossHud.classList.remove('flex');
+                screenShake = 18;
+                sound.playLevelUp();
+
+                spawnParticles(this.x, this.y, 45, '#facc15', 380);
+                spawnParticles(this.x, this.y, 35, '#f43f5e', 300);
+
+                for (let i = 0; i < 10; i++) {
+                    coins.push({
+                        x: this.x + (Math.random() - 0.5) * 90,
+                        y: Math.max(BOUNDARY_MARGIN + 30, Math.min(height - BOUNDARY_MARGIN - 30, this.y + (Math.random() - 0.5) * 160)),
+                        radius: 12,
+                        vx: -240 - Math.random() * 120,
+                        bobPhase: Math.random() * Math.PI * 2
+                    });
+                }
+
+                addXP(150, true);
+                trackMissionProgress('DEFEAT_BOSS', 1);
+                showBanner('¡JEFE DERROTADO!', '+150 XP y lluvia de monedas doradas', 'boss');
+            },
+
+            draw(ctx) {
+                if (!this.active) return;
+                const world = getCurrentWorld();
+                ctx.save();
+                ctx.translate(this.x, this.y);
+
+                const pulse = 1 + Math.sin(this.phase * 4) * 0.08;
+                const aura = ctx.createRadialGradient(0, 0, this.radius * 0.4, 0, 0, this.radius * 1.6 * pulse);
+                aura.addColorStop(0, 'rgba(244, 63, 94, 0.45)');
+                aura.addColorStop(1, 'rgba(244, 63, 94, 0)');
+                ctx.fillStyle = aura;
+                ctx.beginPath(); ctx.arc(0, 0, this.radius * 1.6 * pulse, 0, Math.PI * 2); ctx.fill();
+
+                ctx.save();
+                ctx.rotate(-this.phase * 1.5);
+                ctx.fillStyle = world.blockStroke;
+                for (let i = 0; i < 12; i++) {
+                    ctx.rotate((Math.PI * 2) / 12);
+                    ctx.beginPath();
+                    ctx.moveTo(-6, -this.radius + 3);
+                    ctx.lineTo(0, -this.radius - 12);
+                    ctx.lineTo(6, -this.radius + 3);
+                    ctx.closePath();
+                    ctx.fill();
+                }
+                ctx.restore();
+
+                ctx.beginPath();
+                ctx.arc(0, 0, this.radius, 0, Math.PI * 2);
+                ctx.fillStyle = world.droneBody; ctx.fill();
+                ctx.lineWidth = 4; ctx.strokeStyle = world.droneStroke; ctx.stroke();
+
+                ctx.beginPath();
+                ctx.arc(-this.radius * 0.22, 0, this.radius * 0.36, 0, Math.PI * 2);
+                ctx.fillStyle = '#f43f5e'; ctx.fill();
+
+                ctx.beginPath();
+                ctx.arc(-this.radius * 0.26, 0, this.radius * 0.16, 0, Math.PI * 2);
+                ctx.fillStyle = '#ffffff'; ctx.fill();
+                ctx.restore();
+            }
+        };
+
+        let obstacles = [];
+        let coins = [];
+        let particles = [];
+        let bgElements = [];
+        let spawnTimer = 0;
+        let nextSpawnInterval = 1.6;
+        let coinSpawnTimer = 0;
+        let gridOffset = 0;
+
+        // ==========================================
+        // 8. PARTÍCULAS, MONEDAS Y OBSTÁCULOS
+        // ==========================================
+        function initBackground() {
+            bgElements = [];
+            const count = Math.floor((width * height) / 15000);
+            for (let i = 0; i < count; i++) {
+                bgElements.push({
+                    x: Math.random() * width,
+                    y: Math.random() * height,
+                    size: Math.random() * 2.5 + 0.8,
+                    speed: Math.random() * 45 + 15,
+                    alpha: Math.random() * 0.55 + 0.15,
+                    extra: Math.random()
+                });
+            }
+        }
+
+        function spawnParticles(x, y, count, color, speed, baseAngle = 0, spread = Math.PI * 2) {
+            for (let i = 0; i < count; i++) {
+                const angle = baseAngle + (Math.random() - 0.5) * spread;
+                const vel = (Math.random() * 0.7 + 0.3) * speed;
+                particles.push({
+                    x, y,
+                    vx: Math.cos(angle) * vel,
+                    vy: Math.sin(angle) * vel,
+                    size: Math.random() * 4 + 1.5,
+                    color, life: 1,
+                    decay: Math.random() * 1.6 + 1.2
+                });
+            }
+        }
+
+        function updateParticles(dt) {
+            for (let i = particles.length - 1; i >= 0; i--) {
+                const p = particles[i];
+                p.x += p.vx * dt;
+                p.y += p.vy * dt;
+                p.life -= p.decay * dt;
+                if (p.life <= 0) particles.splice(i, 1);
+            }
+        }
+
+        function drawParticles(ctx) {
+            for (const p of particles) {
+                ctx.globalAlpha = Math.max(0, p.life);
+                ctx.fillStyle = p.color;
+                ctx.beginPath();
+                ctx.arc(p.x, p.y, p.size * p.life, 0, Math.PI * 2);
+                ctx.fill();
+            }
+            ctx.globalAlpha = 1;
+        }
+
+        function spawnCoinArc() {
+            const playableTop = BOUNDARY_MARGIN + 45;
+            const playableBottom = height - BOUNDARY_MARGIN - 45;
+            const centerY = playableTop + Math.random() * (playableBottom - playableTop);
+            const count = 3 + Math.floor(Math.random() * 3);
+            for (let i = 0; i < count; i++) {
+                coins.push({
+                    x: width + 40 + i * 38,
+                    y: centerY - Math.sin((i / (count - 1 || 1)) * Math.PI) * 35,
+                    radius: 12,
+                    vx: -265 * difficultyMultiplier,
+                    bobPhase: i * 0.6
+                });
+            }
+        }
+
+        function updateCoins(dt) {
+            coinSpawnTimer += dt;
+            if (coinSpawnTimer >= 3.2) {
+                coinSpawnTimer = 0;
+                spawnCoinArc();
+            }
+
+            for (let i = coins.length - 1; i >= 0; i--) {
+                const c = coins[i];
+                c.x += c.vx * dt;
+                c.bobPhase += dt * 6;
+
+                if (player.alive && Math.hypot(player.x - c.x, player.y - c.y) < player.radius + c.radius + 4) {
+                    sound.playCoin();
+                    addCoins(1);
+                    trackMissionProgress('COLLECT_COINS', 1);
+                    spawnParticles(c.x, c.y, 10, '#facc15', 150);
+                    coins.splice(i, 1);
+                    continue;
+                }
+
+                if (c.x < -40) coins.splice(i, 1);
+            }
+        }
+
+        function drawCoins(ctx) {
+            for (const c of coins) {
+                ctx.save();
+                ctx.translate(c.x, c.y + Math.sin(c.bobPhase) * 4);
+                const scaleX = 0.65 + Math.abs(Math.cos(c.bobPhase * 0.8)) * 0.35;
+                ctx.scale(scaleX, 1);
+
+                ctx.beginPath();
+                ctx.arc(0, 0, c.radius, 0, Math.PI * 2);
+                ctx.fillStyle = '#facc15';
+                ctx.shadowColor = '#f59e0b';
+                ctx.shadowBlur = 10;
+                ctx.fill();
+                ctx.lineWidth = 2;
+                ctx.strokeStyle = '#fef08a';
+                ctx.stroke();
+
+                ctx.fillStyle = '#78350f';
+                ctx.font = '900 12px Orbitron, sans-serif';
+                ctx.textAlign = 'center';
+                ctx.textBaseline = 'middle';
+                ctx.fillText('$', 0, 1);
+                ctx.restore();
+            }
+        }
+
+        function spawnObstacle() {
+            if (boss.active) return;
+
+            const playableTop = BOUNDARY_MARGIN + 25;
+            const playableBottom = height - BOUNDARY_MARGIN - 25;
+            const playableHeight = playableBottom - playableTop;
+
+            const rand = Math.random();
+            let type = 'SPIKE_BLOCK';
+            if ((score >= 4 || gameMode === 'COMPETITIVE') && rand > 0.66) type = 'PROJECTILE';
+            else if ((score >= 2 || gameMode === 'COMPETITIVE') && rand > 0.35) type = 'DRONE';
+
+            if (type === 'SPIKE_BLOCK') {
+                const blockW = Math.max(34, Math.min(48, width * 0.05));
+                const blockH = Math.max(75, Math.min(165, playableHeight * (0.22 + Math.random() * 0.16)));
+                const posRoll = Math.random();
+                let y;
+                if (posRoll < 0.35) y = BOUNDARY_MARGIN + 6;
+                else if (posRoll < 0.7) y = height - BOUNDARY_MARGIN - blockH - 6;
+                else y = playableTop + Math.random() * (playableHeight - blockH);
+
+                obstacles.push({
+                    type: 'SPIKE_BLOCK',
+                    x: width + 40, y: y, w: blockW, h: blockH,
+                    vx: -275 * difficultyMultiplier, passed: false
+                });
+            } else if (type === 'DRONE') {
+                const radius = Math.max(18, Math.min(25, Math.min(width, height) * 0.032));
+                const baseY = playableTop + radius + Math.random() * (playableHeight - radius * 2);
+                const amplitude = Math.min(playableHeight * 0.32, 70 + Math.random() * 85);
+
+                obstacles.push({
+                    type: 'DRONE',
+                    x: width + 40, y: baseY, baseY: baseY, radius: radius,
+                    vx: -295 * difficultyMultiplier, amplitude: amplitude,
+                    freq: (2.2 + Math.random() * 1.4) * Math.min(1.4, difficultyMultiplier),
+                    phase: Math.random() * Math.PI * 2, rot: 0, passed: false
+                });
+            } else if (type === 'PROJECTILE') {
+                const targetY = Math.max(playableTop + 20, Math.min(playableBottom - 20, player.y + (Math.random() - 0.5) * 110));
+                const warnDuration = Math.max(0.55, 0.95 - (difficultyMultiplier - 1) * 0.25);
+                sound.playWarning();
+
+                obstacles.push({
+                    type: 'PROJECTILE', state: 'WARNING',
+                    warningTimer: warnDuration, maxWarning: warnDuration,
+                    x: width + 60, y: targetY, w: 64, h: 14,
+                    vx: -740 * Math.min(1.55, difficultyMultiplier), passed: false
+                });
+            }
+        }
+
+        function handleObstacleHit(obsIndex = -1) {
+            if (gameMode === 'COMPETITIVE') {
+                // En carrera competitiva chocar aturde y frena brevemente sin terminar la carrera
+                if (compRace.playerStunTimer <= 0) {
+                    compRace.playerStunTimer = 1.25;
+                    compRace.playerDistance = Math.max(0, compRace.playerDistance - 120);
+                    screenShake = 12;
+                    sound.playCrash();
+                    spawnParticles(player.x, player.y, 18, '#f43f5e', 240);
+                }
+                if (obsIndex >= 0) obstacles.splice(obsIndex, 1);
+            } else {
+                triggerGameOver();
+            }
+        }
+
+        function updateObstacles(dt) {
+            spawnTimer += dt;
+            if (spawnTimer >= nextSpawnInterval) {
+                spawnTimer = 0;
+                spawnObstacle();
+                const baseInterval = Math.max(0.72, 1.65 - (difficultyMultiplier - 1) * 0.45);
+                nextSpawnInterval = baseInterval * (0.85 + Math.random() * 0.35);
+            }
+
+            for (let i = obstacles.length - 1; i >= 0; i--) {
+                const obs = obstacles[i];
+
+                if (obs.type === 'SPIKE_BLOCK') {
+                    obs.x += obs.vx * dt;
+                    if (!obs.passed && obs.x + obs.w < player.x - player.radius) {
+                        obs.passed = true;
+                        if (gameMode === 'ARCADE') addScore(1);
+                    }
+                    if (player.alive && checkCircleRectCollision(player.x, player.y, player.radius * 0.88, obs.x, obs.y, obs.w, obs.h)) {
+                        handleObstacleHit(i);
+                        if (gameState !== 'PLAYING') return;
+                        continue;
+                    }
+                    if (obs.x + obs.w < -60) obstacles.splice(i, 1);
+                } else if (obs.type === 'DRONE') {
+                    obs.x += obs.vx * dt;
+                    obs.phase += obs.freq * dt;
+                    obs.rot += 4.5 * dt;
+                    let nextY = obs.baseY + Math.sin(obs.phase) * obs.amplitude;
+                    const minDroneY = BOUNDARY_MARGIN + obs.radius + 6;
+                    const maxDroneY = height - BOUNDARY_MARGIN - obs.radius - 6;
+                    obs.y = Math.max(minDroneY, Math.min(maxDroneY, nextY));
+
+                    if (!obs.passed && obs.x + obs.radius < player.x - player.radius) {
+                        obs.passed = true;
+                        if (gameMode === 'ARCADE') addScore(1);
+                    }
+                    if (player.alive && Math.hypot(player.x - obs.x, player.y - obs.y) < (player.radius + obs.radius) * 0.88) {
+                        handleObstacleHit(i);
+                        if (gameState !== 'PLAYING') return;
+                        continue;
+                    }
+                    if (obs.x + obs.radius < -60) obstacles.splice(i, 1);
+                } else if (obs.type === 'PROJECTILE') {
+                    const world = getCurrentWorld();
+                    if (obs.state === 'WARNING') {
+                        obs.warningTimer -= dt;
+                        if (!obs.fromBoss && obs.warningTimer > obs.maxWarning * 0.45) {
+                            obs.y += (player.y - obs.y) * 3.5 * dt;
+                        }
+                        if (obs.warningTimer <= 0) {
+                            obs.state = 'FIRING';
+                            spawnParticles(obs.fromBoss ? obs.x : width - 10, obs.y, 12, world.projColor, 220, Math.PI, 0.7);
+                        }
+                    } else {
+                        obs.x += obs.vx * dt;
+                        if (!obs.passed && obs.x + obs.w < player.x - player.radius) {
+                            obs.passed = true;
+                            if (gameMode === 'ARCADE') addScore(obs.fromBoss ? 1 : 2);
+                        }
+                        if (player.alive && checkCircleRectCollision(player.x, player.y, player.radius * 0.85, obs.x, obs.y - obs.h / 2, obs.w, obs.h)) {
+                            handleObstacleHit(i);
+                            if (gameState !== 'PLAYING') return;
+                            continue;
+                        }
+                        if (obs.x + obs.w < -100) obstacles.splice(i, 1);
+                    }
+                }
+            }
+        }
+
+        function drawObstacles(ctx) {
+            const world = getCurrentWorld();
+            for (const obs of obstacles) {
+                if (obs.type === 'SPIKE_BLOCK') {
+                    ctx.save();
+                    ctx.fillStyle = world.blockBody;
+                    ctx.strokeStyle = world.blockStroke;
+                    ctx.lineWidth = 2.5;
+                    ctx.shadowColor = world.blockStroke;
+                    ctx.shadowBlur = world.id === 'neon' || world.id === 'space' ? 12 : 4;
+
+                    ctx.beginPath();
+                    ctx.roundRect(obs.x, obs.y, obs.w, obs.h, 6);
+                    ctx.fill();
+                    ctx.stroke();
+
+                    if (world.id === 'beach') {
+                        ctx.fillStyle = '#fde047';
+                        for (let sy = obs.y + 12; sy < obs.y + obs.h - 12; sy += 24) ctx.fillRect(obs.x + 5, sy, obs.w - 10, 6);
+                    } else if (world.id === 'stadium') {
+                        ctx.fillStyle = 'rgba(255,255,255,0.25)';
+                        for (let sy = obs.y + 10; sy < obs.y + obs.h - 10; sy += 22) ctx.fillRect(obs.x + 4, sy, obs.w - 8, 8);
+                    } else {
+                        ctx.fillStyle = 'rgba(255, 255, 255, 0.12)';
+                        ctx.fillRect(obs.x + 6, obs.y + 6, obs.w - 12, obs.h - 12);
+                    }
+
+                    ctx.fillStyle = world.blockStroke;
+                    const spikeSize = 9;
+                    for (let sy = obs.y + 10; sy < obs.y + obs.h - 8; sy += 18) {
+                        ctx.beginPath();
+                        ctx.moveTo(obs.x, sy - 5); ctx.lineTo(obs.x - spikeSize, sy); ctx.lineTo(obs.x, sy + 5);
+                        ctx.closePath(); ctx.fill();
+                        ctx.beginPath();
+                        ctx.moveTo(obs.x + obs.w, sy - 5); ctx.lineTo(obs.x + obs.w + spikeSize, sy); ctx.lineTo(obs.x + obs.w, sy + 5);
+                        ctx.closePath(); ctx.fill();
+                    }
+                    ctx.restore();
+                } else if (obs.type === 'DRONE') {
+                    ctx.save();
+                    ctx.translate(obs.x, obs.y);
+                    ctx.save();
+                    ctx.rotate(obs.rot);
+                    ctx.fillStyle = world.droneStroke;
+                    ctx.shadowColor = world.droneStroke;
+                    ctx.shadowBlur = world.id === 'neon' || world.id === 'space' ? 14 : 4;
+                    for (let s = 0; s < 8; s++) {
+                        ctx.rotate((Math.PI * 2) / 8);
+                        ctx.beginPath();
+                        ctx.moveTo(-4, -obs.radius + 2); ctx.lineTo(0, -obs.radius - 7); ctx.lineTo(4, -obs.radius + 2);
+                        ctx.closePath(); ctx.fill();
+                    }
+                    ctx.restore();
+
+                    ctx.beginPath();
+                    ctx.arc(0, 0, obs.radius, 0, Math.PI * 2);
+                    ctx.fillStyle = world.droneBody; ctx.fill();
+                    ctx.lineWidth = 2.5; ctx.strokeStyle = world.droneStroke; ctx.stroke();
+
+                    ctx.beginPath();
+                    ctx.arc(0, 0, obs.radius * 0.42, 0, Math.PI * 2);
+                    ctx.fillStyle = '#ffffff'; ctx.fill();
+                    ctx.restore();
+                } else if (obs.type === 'PROJECTILE') {
+                    ctx.save();
+                    if (obs.state === 'WARNING') {
+                        const blink = Math.sin(obs.warningTimer * 28) > 0;
+                        const alpha = blink ? 0.9 : 0.35;
+                        ctx.strokeStyle = world.projColor;
+                        ctx.globalAlpha = alpha * 0.55;
+                        ctx.lineWidth = 2;
+                        ctx.setLineDash([10, 10]);
+                        ctx.beginPath();
+                        ctx.moveTo(0, obs.y); ctx.lineTo(obs.fromBoss ? obs.x : width, obs.y);
+                        ctx.stroke();
+                        ctx.setLineDash([]);
+
+                        const warnX = obs.fromBoss ? obs.x - 18 : width - 34;
+                        ctx.globalAlpha = alpha;
+                        ctx.fillStyle = world.projColor;
+                        ctx.beginPath();
+                        ctx.moveTo(warnX - 16, obs.y); ctx.lineTo(warnX + 10, obs.y - 14); ctx.lineTo(warnX + 10, obs.y + 14);
+                        ctx.closePath(); ctx.fill();
+
+                        ctx.fillStyle = '#090d16';
+                        ctx.font = 'bold 14px Orbitron, sans-serif';
+                        ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
+                        ctx.fillText('!', warnX + 1, obs.y + 1);
+                    } else {
+                        const grad = ctx.createLinearGradient(obs.x, obs.y, obs.x + obs.w, obs.y);
+                        grad.addColorStop(0, '#ffffff');
+                        grad.addColorStop(0.3, world.projColor);
+                        grad.addColorStop(1, 'rgba(255, 255, 255, 0)');
+                        ctx.shadowColor = world.projColor;
+                        ctx.shadowBlur = 16;
+                        ctx.fillStyle = grad;
+                        ctx.beginPath();
+                        ctx.roundRect(obs.x, obs.y - obs.h / 2, obs.w, obs.h, obs.h / 2);
+                        ctx.fill();
+                    }
+                    ctx.restore();
+                }
+            }
+        }
+
+        // ==========================================
+        // 9. COLISIONES, PUNTUACIÓN Y FLUJO ARCADE
+        // ==========================================
+        function checkCircleRectCollision(cx, cy, cr, rx, ry, rw, rh) {
+            const closestX = Math.max(rx, Math.min(cx, rx + rw));
+            const closestY = Math.max(ry, Math.min(cy, ry + rh));
+            const dx = cx - closestX;
+            const dy = cy - closestY;
+            return (dx * dx + dy * dy) < (cr * cr);
+        }
+
+        function addScore(points) {
+            score += points;
+            currentScoreEl.textContent = score;
+            sound.playScore();
+
+            const world = getCurrentWorld();
+            addXP(points * 15, true);
+            trackMissionProgress('SCORE_TOTAL', points);
+            trackMissionProgress('WORLD_SCORE', points, world.id);
+
+            difficultyMultiplier = 1 + Math.min(1.15, score * 0.025);
+
+            if (!boss.active && score >= nextBossScore) {
+                nextBossScore += 20;
+                boss.spawn();
+            }
+        }
+
+        function startGame() {
+            const worldToPlay = WORLDS[browsingWorldIndex];
+            if (playerLevel < worldToPlay.unlockLevel) {
+                sound.playLocked();
+                worldSelectorBox.classList.remove('shake-denied');
+                void worldSelectorBox.offsetWidth;
+                worldSelectorBox.classList.add('shake-denied');
+                showBanner('MUNDO BLOQUEADO', `Alcanza el Nivel ${worldToPlay.unlockLevel} para jugar en ${worldToPlay.name}`, 'warning');
+                return;
+            }
+
+            selectedWorldIndex = browsingWorldIndex;
+            localStorage.setItem('neonPulseWorld', selectedWorldIndex.toString());
+
+            sound.init();
+            gameMode = 'ARCADE';
+            gameState = 'PLAYING';
+            compRace.active = false;
+            raceHud.classList.add('hidden');
+
+            score = 0;
+            nextBossScore = 20;
+            sessionXpEarned = 0;
+            gameTime = 0;
+            difficultyMultiplier = 1;
+            obstacles = [];
+            coins = [];
+            particles = [];
+            boss.active = false;
+            bossHud.classList.add('hidden');
+            bossHud.classList.remove('flex');
+            spawnTimer = 0.4;
+            nextSpawnInterval = 1.35;
+            coinSpawnTimer = 1.2;
+
+            const world = getCurrentWorld();
+            hudWorldLabel.textContent = world.name;
+            hudWorldLabel.className = `text-[11px] uppercase tracking-widest font-bold drop-shadow ${world.hudAccent}`;
+
+            currentScoreEl.textContent = '0';
+            hudXpPopupContainer.innerHTML = '';
+            mainMenu.classList.add('opacity-0', 'pointer-events-none');
+            xpWidget.classList.add('opacity-80', 'scale-95');
+            skinsModal.classList.add('hidden');
+            missionsModal.classList.add('hidden');
+            chestModal.classList.add('hidden');
+            dailyModal.classList.add('hidden');
+            adventModal.classList.add('hidden');
+            compModal.classList.add('hidden');
+            scoreContainer.classList.remove('opacity-0');
+
+            player.reset();
+            player.jump();
+        }
+
+        function triggerGameOver() {
+            if (gameState !== 'PLAYING') return;
+            gameState = 'DYING';
+            player.alive = false;
+            boss.active = false;
+            bossHud.classList.add('hidden');
+            bossHud.classList.remove('flex');
+            deathTimer = 0.75;
+            screenShake = 16;
+
+            sound.playCrash();
+            trackMissionProgress('PLAY_GAMES', 1);
+
+            const survivalBonusXP = Math.floor(gameTime * 5);
+            if (survivalBonusXP > 0) addXP(survivalBonusXP, false);
+
+            const skin = getCurrentSkin();
+            const colors = skin.particleColors;
+            spawnParticles(player.x, player.y, 30, colors[0], 360);
+            spawnParticles(player.x, player.y, 22, colors[1] || '#ffffff', 280);
+            spawnParticles(player.x, player.y, 18, colors[2] || '#f43f5e', 220);
+
+            lastScore = score;
+            const world = getCurrentWorld();
+            let isNewRecord = false;
+
+            if (score > (worldRecords[world.id] || 0)) {
+                worldRecords[world.id] = score;
+                isNewRecord = true;
+            }
+            if (score > bestScore) {
+                bestScore = score;
+                localStorage.setItem('neonPulseBestScore', bestScore.toString());
+                isNewRecord = true;
+            }
+            saveAllProgress();
+
+            lastScoreDisplay.textContent = lastScore;
+            bestScoreDisplay.textContent = bestScore;
+
+            if (sessionXpEarned > 0) {
+                lastXpGainBadge.textContent = `+${sessionXpEarned} XP ganados`;
+                lastXpGainBadge.classList.remove('hidden');
+            } else {
+                lastXpGainBadge.classList.add('hidden');
+            }
+
+            if (isNewRecord && score > 0) newRecordBadge.classList.remove('hidden');
+            else newRecordBadge.classList.add('hidden');
+        }
+
+        function returnToMenu() {
+            gameState = 'MENU';
+            gameMode = 'ARCADE';
+            obstacles = [];
+            coins = [];
+            difficultyMultiplier = 1;
+            browsingWorldIndex = selectedWorldIndex;
+            updateWorldUI();
+            player.reset();
+
+            scoreContainer.classList.add('opacity-0');
+            xpWidget.classList.remove('opacity-80', 'scale-95');
+            mainMenu.classList.remove('opacity-0', 'pointer-events-none');
+        }
+
+        // ==========================================
+        // 10. RENDERIZADO DEL ESCENARIO POR MUNDO
+        // ==========================================
+        function drawEnvironment(ctx, dt) {
+            const world = gameState === 'MENU' ? WORLDS[browsingWorldIndex] : getCurrentWorld();
+            const speedMult = gameState === 'PLAYING' ? difficultyMultiplier : 0.4;
+
+            const bgGrad = ctx.createLinearGradient(0, 0, 0, height);
+            bgGrad.addColorStop(0, world.skyTop);
+            bgGrad.addColorStop(0.5, world.skyMid);
+            bgGrad.addColorStop(1, world.skyBot);
+            ctx.fillStyle = bgGrad;
+            ctx.fillRect(0, 0, width, height);
+
+            if (world.id === 'neon') {
+                for (const el of bgElements) {
+                    el.x -= el.speed * speedMult * dt;
+                    if (el.x < 0) { el.x = width; el.y = Math.random() * height; }
+                    ctx.fillStyle = `rgba(148, 163, 184, ${el.alpha})`;
+                    ctx.beginPath(); ctx.arc(el.x, el.y, el.size, 0, Math.PI * 2); ctx.fill();
+                }
+                const gridSize = 55;
+                gridOffset = (gridOffset + 140 * speedMult * dt) % gridSize;
+                ctx.strokeStyle = 'rgba(0, 243, 255, 0.05)';
+                ctx.lineWidth = 1;
+                ctx.beginPath();
+                for (let x = -gridOffset; x < width; x += gridSize) {
+                    ctx.moveTo(x, BOUNDARY_MARGIN); ctx.lineTo(x, height - BOUNDARY_MARGIN);
+                }
+                for (let y = BOUNDARY_MARGIN; y < height - BOUNDARY_MARGIN; y += gridSize) {
+                    ctx.moveTo(0, y); ctx.lineTo(width, y);
+                }
+                ctx.stroke();
+            } else if (world.id === 'beach') {
+                ctx.save();
+                const sunX = width * 0.82, sunY = height * 0.22;
+                const sunGrad = ctx.createRadialGradient(sunX, sunY, 10, sunX, sunY, 95);
+                sunGrad.addColorStop(0, 'rgba(254, 240, 138, 0.95)');
+                sunGrad.addColorStop(0.4, 'rgba(253, 224, 71, 0.45)');
+                sunGrad.addColorStop(1, 'rgba(253, 224, 71, 0)');
+                ctx.fillStyle = sunGrad;
+                ctx.beginPath(); ctx.arc(sunX, sunY, 95, 0, Math.PI * 2); ctx.fill();
+                ctx.restore();
+
+                ctx.fillStyle = 'rgba(255, 255, 255, 0.35)';
+                for (const el of bgElements) {
+                    el.x -= el.speed * 0.7 * speedMult * dt;
+                    if (el.x < -80) { el.x = width + 80; el.y = Math.random() * (height * 0.55); }
+                    if (el.extra > 0.55) {
+                        const r = el.size * 12;
+                        ctx.beginPath();
+                        ctx.arc(el.x, el.y, r, 0, Math.PI * 2);
+                        ctx.arc(el.x + r * 0.8, el.y - r * 0.2, r * 0.8, 0, Math.PI * 2);
+                        ctx.arc(el.x + r * 1.5, el.y + r * 0.1, r * 0.7, 0, Math.PI * 2);
+                        ctx.fill();
+                    }
+                }
+                const seaHeight = height * 0.16;
+                ctx.fillStyle = 'rgba(3, 105, 161, 0.45)';
+                ctx.fillRect(0, height - BOUNDARY_MARGIN - seaHeight, width, seaHeight);
+            } else if (world.id === 'stadium') {
+                ctx.save();
+                for (let i = 0; i < 3; i++) {
+                    const lx = width * (0.2 + i * 0.3);
+                    const beamGrad = ctx.createRadialGradient(lx, 0, 5, lx, height * 0.4, height * 0.65);
+                    beamGrad.addColorStop(0, 'rgba(255, 255, 255, 0.22)');
+                    beamGrad.addColorStop(1, 'rgba(255, 255, 255, 0)');
+                    ctx.fillStyle = beamGrad;
+                    ctx.beginPath(); ctx.arc(lx, 0, height * 0.65, 0, Math.PI); ctx.fill();
+                }
+                ctx.restore();
+
+                const stripeW = 90;
+                gridOffset = (gridOffset + 160 * speedMult * dt) % (stripeW * 2);
+                ctx.fillStyle = 'rgba(255, 255, 255, 0.04)';
+                for (let x = -gridOffset; x < width; x += stripeW * 2) {
+                    ctx.fillRect(x, BOUNDARY_MARGIN, stripeW, height - BOUNDARY_MARGIN * 2);
+                }
+                ctx.strokeStyle = 'rgba(255, 255, 255, 0.15)';
+                ctx.lineWidth = 3;
+                ctx.beginPath(); ctx.moveTo(0, height * 0.5); ctx.lineTo(width, height * 0.5); ctx.stroke();
+            } else if (world.id === 'space') {
+                for (const el of bgElements) {
+                    el.x -= el.speed * speedMult * dt;
+                    if (el.x < 0) { el.x = width; el.y = Math.random() * height; }
+                    ctx.fillStyle = el.extra > 0.8 ? `rgba(216, 180, 254, ${el.alpha + 0.2})` : `rgba(255, 255, 255, ${el.alpha})`;
+                    ctx.beginPath(); ctx.arc(el.x, el.y, el.size * 1.15, 0, Math.PI * 2); ctx.fill();
+                }
+                ctx.save();
+                const px = width * 0.78, py = height * 0.28;
+                const pGrad = ctx.createRadialGradient(px - 12, py - 12, 5, px, py, 42);
+                pGrad.addColorStop(0, '#c084fc'); pGrad.addColorStop(1, '#3b0764');
+                ctx.fillStyle = pGrad;
+                ctx.beginPath(); ctx.arc(px, py, 42, 0, Math.PI * 2); ctx.fill();
+                ctx.strokeStyle = 'rgba(232, 121, 249, 0.35)';
+                ctx.lineWidth = 5;
+                ctx.beginPath(); ctx.ellipse(px, py, 72, 16, -0.25, 0, Math.PI * 2); ctx.stroke();
+                ctx.restore();
+            }
+
+            ctx.save();
+            ctx.fillStyle = world.borderBg;
+            ctx.fillRect(0, 0, width, BOUNDARY_MARGIN);
+            ctx.fillRect(0, height - BOUNDARY_MARGIN, width, BOUNDARY_MARGIN);
+
+            ctx.strokeStyle = world.borderLine;
+            ctx.lineWidth = 3;
+            ctx.shadowColor = world.borderGlow;
+            ctx.shadowBlur = 10;
+            ctx.beginPath();
+            ctx.moveTo(0, BOUNDARY_MARGIN); ctx.lineTo(width, BOUNDARY_MARGIN);
+            ctx.moveTo(0, height - BOUNDARY_MARGIN); ctx.lineTo(width, height - BOUNDARY_MARGIN);
+            ctx.stroke();
+            ctx.restore();
+        }
+
+        // ==========================================
+        // 11. INTERFACES DE PERSONALIZACIÓN, MUNDOS Y COFRE
+        // ==========================================
+        let menuPreviewAngle = 0;
+        const previewTrail = [];
+        function updateMenuPreview(dt) {
+            if (gameState !== 'MENU') return;
+            menuPreviewAngle += 2.2 * dt;
+            menuBallCtx.clearRect(0, 0, 96, 72);
+
+            const bx = 62;
+            const by = 36 + Math.sin(menuPreviewAngle * 1.5) * 5;
+            previewTrail.unshift({ x: bx, y: by });
+            for (let i = 1; i < previewTrail.length; i++) previewTrail[i].x -= 65 * dt;
+            if (previewTrail.length > 14) previewTrail.pop();
+
+            const skin = getCurrentSkin();
+            renderTrailEffect(menuBallCtx, previewTrail, 15, selectedTrailId, skin.trailColor, menuPreviewAngle * 2);
+            renderBallSkin(menuBallCtx, selectedSkinId, bx, by, 17, menuPreviewAngle, menuPreviewAngle * 2);
+        }
+
+        function updateWorldUI() {
+            const world = WORLDS[browsingWorldIndex];
+            const isUnlocked = playerLevel >= world.unlockLevel;
+            const wRec = worldRecords[world.id] || 0;
+
+            worldNameDisplay.textContent = world.name;
+            worldDescDisplay.textContent = world.desc;
+            worldRecordBadge.textContent = `🏆 Récord: ${wRec}`;
+
+            if (isUnlocked) {
+                worldLockBadge.classList.add('hidden');
+                worldNameDisplay.classList.remove('text-slate-400');
+                worldNameDisplay.classList.add('text-white');
+                playBtn.textContent = 'JUGAR';
+                playBtn.classList.remove('opacity-60');
+                selectedWorldIndex = browsingWorldIndex;
+                localStorage.setItem('neonPulseWorld', selectedWorldIndex.toString());
+            } else {
+                worldLockBadge.textContent = `🔒 Nv. ${world.unlockLevel}`;
+                worldLockBadge.classList.remove('hidden');
+                worldNameDisplay.classList.remove('text-white');
+                worldNameDisplay.classList.add('text-slate-400');
+                playBtn.textContent = `🔒 NIVEL ${world.unlockLevel}`;
+                playBtn.classList.add('opacity-60');
+            }
+        }
+
+        function buildCustomizationGrid() {
+            customizationGrid.innerHTML = '';
+            equippedSkinLabel.textContent = getCurrentSkin().name;
+            equippedTrailLabel.textContent = `Estela ${getCurrentTrail().name}`;
+
+            if (activeCustomTab === 'SKINS') {
+                tabSkinsBtn.className = 'py-2 rounded-xl font-arcade text-xs font-bold uppercase tracking-wider bg-cyan-500 text-slate-950 transition cursor-pointer';
+                tabTrailsBtn.className = 'py-2 rounded-xl font-arcade text-xs font-bold uppercase tracking-wider text-slate-300 hover:text-white transition cursor-pointer';
+
+                SKINS.forEach(skin => {
+                    const unlocked = isSkinUnlocked(skin);
+                    const isSelected = unlocked && skin.id === selectedSkinId;
+
+                    const card = document.createElement('button');
+                    card.type = 'button';
+                    card.className = `item-card relative rounded-2xl p-3 bg-slate-900/80 border border-slate-700/80 flex flex-col items-center justify-center gap-1.5 cursor-pointer ${isSelected ? 'selected' : ''} ${!unlocked ? 'locked' : ''}`;
+
+                    const miniCanvas = document.createElement('canvas');
+                    miniCanvas.width = 64; miniCanvas.height = 64;
+                    renderBallSkin(miniCanvas.getContext('2d'), skin.id, 32, 32, 20, 0.3, 0.5);
+
+                    const label = document.createElement('span');
+                    label.className = `text-xs font-bold tracking-wide ${isSelected ? 'text-cyan-300' : (unlocked ? 'text-slate-200' : 'text-slate-400')}`;
+                    label.textContent = skin.name;
+
+                    card.appendChild(miniCanvas);
+                    card.appendChild(label);
+
+                    if (!unlocked) {
+                        const lockTag = document.createElement('span');
+                        lockTag.className = 'text-[10px] font-bold px-2 py-0.5 rounded-full bg-slate-800 border border-rose-500/40 text-rose-300';
+                        lockTag.textContent = skin.specialSource === 'ADVENT' ? '🎄 Adviento' : `🔒 Nivel ${skin.unlockLevel}`;
+                        card.appendChild(lockTag);
+                    } else if (isSelected) {
+                        const eqTag = document.createElement('span');
+                        eqTag.className = 'text-[9px] font-extrabold uppercase tracking-wider px-2 py-0.5 rounded-full bg-cyan-500/20 text-cyan-300';
+                        eqTag.textContent = 'Equipada';
+                        card.appendChild(eqTag);
+                    }
+
+                    card.addEventListener('click', () => {
+                        if (!unlocked) {
+                            sound.playLocked();
+                            card.classList.remove('shake-denied'); void card.offsetWidth; card.classList.add('shake-denied');
+                            const msg = skin.specialSource === 'ADVENT'
+                                ? 'Desbloqueable en el Calendario de Adviento (24 Dic)'
+                                : `Alcanza el Nivel ${skin.unlockLevel} para desbloquear "${skin.name}"`;
+                            showBanner('SKIN BLOQUEADA', msg, 'warning');
+                            return;
+                        }
+                        selectedSkinId = skin.id;
+                        localStorage.setItem('neonPulseSkin', selectedSkinId);
+                        sound.playSelect();
+                        buildCustomizationGrid();
+                    });
+                    customizationGrid.appendChild(card);
+                });
+            } else {
+                tabTrailsBtn.className = 'py-2 rounded-xl font-arcade text-xs font-bold uppercase tracking-wider bg-cyan-500 text-slate-950 transition cursor-pointer';
+                tabSkinsBtn.className = 'py-2 rounded-xl font-arcade text-xs font-bold uppercase tracking-wider text-slate-300 hover:text-white transition cursor-pointer';
+
+                TRAILS.forEach(trail => {
+                    const unlocked = isTrailUnlocked(trail);
+                    const isSelected = unlocked && trail.id === selectedTrailId;
+
+                    const card = document.createElement('button');
+                    card.type = 'button';
+                    card.className = `item-card relative rounded-2xl p-3 bg-slate-900/80 border border-slate-700/80 flex flex-col items-center justify-center gap-1.5 cursor-pointer ${isSelected ? 'selected' : ''} ${!unlocked ? 'locked' : ''}`;
+
+                    const iconEl = document.createElement('div');
+                    iconEl.className = 'w-12 h-12 rounded-xl bg-slate-800/90 flex items-center justify-center text-2xl';
+                    iconEl.textContent = trail.icon;
+
+                    const label = document.createElement('span');
+                    label.className = `text-xs font-bold tracking-wide ${isSelected ? 'text-cyan-300' : (unlocked ? 'text-slate-200' : 'text-slate-400')}`;
+                    label.textContent = trail.name;
+
+                    card.appendChild(iconEl);
+                    card.appendChild(label);
+
+                    if (!unlocked) {
+                        const lockTag = document.createElement('span');
+                        lockTag.className = 'text-[10px] font-bold px-2 py-0.5 rounded-full bg-slate-800 border border-amber-500/40 text-amber-300';
+                        if (trail.specialSource === 'CHEST') lockTag.textContent = '🎁 Cofre';
+                        else if (trail.specialSource === 'DAILY') lockTag.textContent = '📅 Día 7';
+                        else if (trail.specialSource === 'ADVENT') lockTag.textContent = '🎄 Adviento';
+                        else lockTag.textContent = `🔒 Nivel ${trail.unlockLevel}`;
+                        card.appendChild(lockTag);
+                    } else if (isSelected) {
+                        const eqTag = document.createElement('span');
+                        eqTag.className = 'text-[9px] font-extrabold uppercase tracking-wider px-2 py-0.5 rounded-full bg-cyan-500/20 text-cyan-300';
+                        eqTag.textContent = 'Equipada';
+                        card.appendChild(eqTag);
+                    }
+
+                    card.addEventListener('click', () => {
+                        if (!unlocked) {
+                            sound.playLocked();
+                            card.classList.remove('shake-denied'); void card.offsetWidth; card.classList.add('shake-denied');
+                            let msg = `Alcanza el Nivel ${trail.unlockLevel} para desbloquear "${trail.name}"`;
+                            if (trail.specialSource === 'CHEST') msg = `Abre Cofres Sorpresa (50 $) para conseguir "${trail.name}"`;
+                            else if (trail.specialSource === 'DAILY') msg = 'Completa 7 días de Recompensa Diaria';
+                            else if (trail.specialSource === 'ADVENT') msg = 'Disponible el 12 de diciembre en Adviento';
+                            showBanner('ESTELA BLOQUEADA', msg, 'warning');
+                            return;
+                        }
+                        selectedTrailId = trail.id;
+                        localStorage.setItem('neonPulseTrail', selectedTrailId);
+                        sound.playSelect();
+                        buildCustomizationGrid();
+                    });
+                    customizationGrid.appendChild(card);
+                });
+            }
+        }
+
+        // Lógica de apertura de Cofre Sorpresa
+        let chestAnimating = false;
+        function openMysteryChest() {
+            if (chestAnimating) return;
+            if (playerCoins < 50) {
+                sound.playLocked();
+                buyChestBtn.classList.remove('shake-denied'); void buyChestBtn.offsetWidth; buyChestBtn.classList.add('shake-denied');
+                showBanner('MONEDAS INSUFICIENTES', 'Recoge monedas doradas en partida o completa misiones (50 $)', 'warning');
+                return;
+            }
+
+            chestAnimating = true;
+            playerCoins -= 50;
+            saveAllProgress();
+            updateCoinsUI();
+
+            sound.playSelect();
+            chestRewardResult.classList.add('hidden');
+            chestVisualBox.textContent = '🎁';
+            chestVisualBox.classList.remove('animate-chest-shake');
+            void chestVisualBox.offsetWidth;
+            chestVisualBox.classList.add('animate-chest-shake');
+
+            setTimeout(() => {
+                chestAnimating = false;
+                chestVisualBox.textContent = '✨';
+                sound.playLevelUp();
+
+                const lockedChestTrails = TRAILS.filter(t => t.specialSource === 'CHEST' && !unlockedSpecialTrails.includes(t.id));
+                const roll = Math.random();
+
+                if (lockedChestTrails.length > 0 && roll < 0.35) {
+                    const wonTrail = lockedChestTrails[Math.floor(Math.random() * lockedChestTrails.length)];
+                    unlockedSpecialTrails.push(wonTrail.id);
+                    selectedTrailId = wonTrail.id;
+                    localStorage.setItem('neonPulseTrail', selectedTrailId);
+                    saveAllProgress();
+                    buildCustomizationGrid();
+                    chestRewardName.textContent = `${wonTrail.icon} Estela Exclusiva: ${wonTrail.name}`;
+                } else if (roll < 0.75) {
+                    const xpWon = 180 + Math.floor(Math.random() * 120);
+                    addXP(xpWon, false);
+                    chestRewardName.textContent = `⚡ +${xpWon} XP de Bonificación`;
+                } else {
+                    const coinsWon = 75 + Math.floor(Math.random() * 50);
+                    addCoins(coinsWon);
+                    chestRewardName.textContent = `💰 +${coinsWon} Monedas Doradas`;
+                }
+
+                chestRewardResult.classList.remove('hidden');
+            }, 720);
+        }
+
+        // ==========================================
+        // 12. BUCLE PRINCIPAL DE ANIMACIÓN
+        // ==========================================
+        let lastTimestamp = 0;
+        function gameLoop(timestamp) {
+            if (!lastTimestamp) lastTimestamp = timestamp;
+            const dt = Math.min((timestamp - lastTimestamp) / 1000, 0.05);
+            lastTimestamp = timestamp;
+
+            ctx.save();
+
+            if (screenShake > 0) {
+                ctx.translate((Math.random() - 0.5) * screenShake, (Math.random() - 0.5) * screenShake);
+                screenShake = Math.max(0, screenShake - dt * 45);
+            }
+
+            drawEnvironment(ctx, dt);
+
+            if (gameState === 'MENU') {
+                player.update(dt);
+                player.draw(ctx);
+                updateMenuPreview(dt);
+            } else if (gameState === 'PLAYING') {
+                gameTime += dt;
+                player.update(dt);
+                if (gameMode === 'ARCADE' && boss.active) boss.update(dt);
+                if (gameMode === 'COMPETITIVE') updateCompetitiveRace(dt);
+                updateObstacles(dt);
+                updateCoins(dt);
+                updateParticles(dt);
+
+                drawCoins(ctx);
+                drawObstacles(ctx);
+                if (gameMode === 'ARCADE' && boss.active) boss.draw(ctx);
+                if (gameMode === 'COMPETITIVE') drawCompetitiveElements(ctx);
+                player.draw(ctx);
+                drawParticles(ctx);
+            } else if (gameState === 'DYING') {
+                updateParticles(dt);
+                drawCoins(ctx);
+                drawObstacles(ctx);
+                drawParticles(ctx);
+
+                deathTimer -= dt;
+                if (deathTimer <= 0) returnToMenu();
+            }
+
+            ctx.restore();
+            requestAnimationFrame(gameLoop);
+        }
+
+        // ==========================================
+        // 13. EVENTOS DE ENTRADA Y REDIMENSIONADO
+        // ==========================================
+        function resizeCanvas() {
+            width = window.innerWidth;
+            height = window.innerHeight;
+            dpr = Math.min(window.devicePixelRatio || 1, 2);
+
+            canvas.width = width * dpr;
+            canvas.height = height * dpr;
+            ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+
+            gravity = Math.max(1250, height * 2.15);
+            jumpImpulse = -Math.max(460, height * 0.72);
+
+            initBackground();
+            if (gameState === 'MENU') player.reset();
+        }
+
+        window.addEventListener('pointerdown', (e) => {
+            if (gameState === 'PLAYING') {
+                if (e && e.target && e.target.closest('#soundToggleBtn')) return;
+                player.jump();
+            }
+        });
+
+        function areAllModalsClosed() {
+            return skinsModal.classList.contains('hidden') &&
+                missionsModal.classList.contains('hidden') &&
+                chestModal.classList.contains('hidden') &&
+                dailyModal.classList.contains('hidden') &&
+                adventModal.classList.contains('hidden') &&
+                compModal.classList.contains('hidden');
+        }
+
+        window.addEventListener('keydown', (e) => {
+            if (e.code === 'Space' || e.code === 'ArrowUp') {
+                e.preventDefault();
+                if (gameState === 'PLAYING') {
+                    player.jump();
+                } else if (gameState === 'MENU' && areAllModalsClosed()) {
+                    startGame();
+                }
+            }
+        });
+
+        prevWorldBtn.addEventListener('click', (e) => {
+            e.stopPropagation();
+            browsingWorldIndex = (browsingWorldIndex - 1 + WORLDS.length) % WORLDS.length;
+            playerLevel >= WORLDS[browsingWorldIndex].unlockLevel ? sound.playSelect() : sound.playLocked();
+            updateWorldUI();
+        });
+
+        nextWorldBtn.addEventListener('click', (e) => {
+            e.stopPropagation();
+            browsingWorldIndex = (browsingWorldIndex + 1) % WORLDS.length;
+            playerLevel >= WORLDS[browsingWorldIndex].unlockLevel ? sound.playSelect() : sound.playLocked();
+            updateWorldUI();
+        });
+
+        // Eventos Modal Personalización (Skins / Estelas)
+        openSkinsBtn.addEventListener('click', (e) => {
+            e.stopPropagation();
+            sound.playSelect();
+            buildCustomizationGrid();
+            skinsModal.classList.remove('hidden');
+        });
+        tabSkinsBtn.addEventListener('click', () => { activeCustomTab = 'SKINS'; sound.playSelect(); buildCustomizationGrid(); });
+        tabTrailsBtn.addEventListener('click', () => { activeCustomTab = 'TRAILS'; sound.playSelect(); buildCustomizationGrid(); });
+        closeSkinsBtn.addEventListener('click', () => { sound.playSelect(); skinsModal.classList.add('hidden'); });
+        confirmSkinBtn.addEventListener('click', () => { sound.playSelect(); skinsModal.classList.add('hidden'); });
+
+        // Eventos Modal Misiones
+        openMissionsBtn.addEventListener('click', (e) => {
+            e.stopPropagation();
+            sound.playSelect();
+            renderMissionsModal();
+            missionsModal.classList.remove('hidden');
+        });
+        closeMissionsBtn.addEventListener('click', () => { sound.playSelect(); missionsModal.classList.add('hidden'); });
+        doneMissionsBtn.addEventListener('click', () => { sound.playSelect(); missionsModal.classList.add('hidden'); });
+
+        // Eventos Modal Cofre
+        openChestBtn.addEventListener('click', (e) => {
+            e.stopPropagation();
+            sound.playSelect();
+            chestVisualBox.textContent = '🎁';
+            chestRewardResult.classList.add('hidden');
+            chestModal.classList.remove('hidden');
+        });
+        closeChestBtn.addEventListener('click', () => { sound.playSelect(); chestModal.classList.add('hidden'); });
+        buyChestBtn.addEventListener('click', (e) => { e.stopPropagation(); openMysteryChest(); });
+
+        // Eventos Modal Recompensa Diaria
+        openDailyBtn.addEventListener('click', (e) => {
+            e.stopPropagation();
+            sound.playSelect();
+            updateDailyUI();
+            dailyModal.classList.remove('hidden');
+        });
+        closeDailyBtn.addEventListener('click', () => { sound.playSelect(); dailyModal.classList.add('hidden'); });
+        claimDailyBtn.addEventListener('click', (e) => { e.stopPropagation(); claimDailyReward(); });
+
+        // Eventos Modal Calendario de Adviento (bloqueado antes del 1 de diciembre)
+        openAdventBtn.addEventListener('click', (e) => {
+            e.stopPropagation();
+            const st = getAdventStatus();
+            if (!st.unlocked) {
+                sound.playLocked();
+                openAdventBtn.classList.remove('shake-denied');
+                void openAdventBtn.offsetWidth;
+                openAdventBtn.classList.add('shake-denied');
+                showBanner('ADVIENTO BLOQUEADO', 'Disponible a partir del 1 de diciembre', 'warning');
+                return;
+            }
+            sound.playSelect();
+            renderAdventModal();
+            adventModal.classList.remove('hidden');
+        });
+        closeAdventBtn.addEventListener('click', () => { sound.playSelect(); adventModal.classList.add('hidden'); });
+        doneAdventBtn.addEventListener('click', () => { sound.playSelect(); adventModal.classList.add('hidden'); });
+
+        // Eventos Modal Competitivo 1v1
+        openCompBtn.addEventListener('click', (e) => {
+            e.stopPropagation();
+            sound.playSelect();
+            openCompetitiveLobby();
+        });
+        menuRankPill.addEventListener('click', (e) => {
+            e.stopPropagation();
+            sound.playSelect();
+            openCompetitiveLobby();
+        });
+        closeCompBtn.addEventListener('click', () => {
+            if (matchmakingTimer) clearTimeout(matchmakingTimer);
+            sound.playSelect();
+            compModal.classList.add('hidden');
+        });
+        findMatchBtn.addEventListener('click', (e) => { e.stopPropagation(); startMatchmaking(); });
+        compPlayAgainBtn.addEventListener('click', (e) => { e.stopPropagation(); startMatchmaking(); });
+        compBackMenuBtn.addEventListener('click', (e) => { sound.playSelect(); compModal.classList.add('hidden'); });
+
+        playBtn.addEventListener('click', (e) => { e.stopPropagation(); startGame(); });
+
+        soundToggleBtn.addEventListener('click', (e) => {
+            e.stopPropagation();
+            const isEnabled = sound.toggle();
+            iconSoundOn.classList.toggle('hidden', !isEnabled);
+            iconSoundOff.classList.toggle('hidden', isEnabled);
+        });
+
+        window.addEventListener('resize', resizeCanvas);
+
+        window.onload = function () {
+            bestScoreDisplay.textContent = bestScore;
+            updateXpUI();
+            updateCoinsUI();
+            updateMissionsNotification();
+            updateDailyUI();
+            updateAdventButtonStatus();
+            updateCompetitiveUI();
+            updateWorldUI();
+            buildCustomizationGrid();
+            resizeCanvas();
+            player.reset();
+            requestAnimationFrame(gameLoop);
+
+            // Actualizar contador del Calendario de Adviento cada minuto
+            setInterval(updateAdventButtonStatus, 60000);
+        };
+    </script>
+</body>
+</html>
