@@ -77,7 +77,7 @@
             transform: scale(0.96);
         }
         .glass-panel {
-            background: rgba(12, 18, 36, 0.88);
+            background: rgba(12, 18, 36, 0.9);
             backdrop-filter: blur(14px);
             -webkit-backdrop-filter: blur(14px);
             border: 1px solid rgba(0, 243, 255, 0.28);
@@ -137,6 +137,20 @@
         .rank-sbl-glow {
             animation: sblShimmer 1.8s infinite ease-in-out;
         }
+        @keyframes spinOrbit {
+            0% { transform: rotate(0deg); }
+            100% { transform: rotate(360deg); }
+        }
+        @keyframes spinReverse {
+            0% { transform: rotate(360deg); }
+            100% { transform: rotate(0deg); }
+        }
+        .orbit-ring-1 {
+            animation: spinOrbit 3.2s linear infinite;
+        }
+        .orbit-ring-2 {
+            animation: spinReverse 4.5s linear infinite;
+        }
     </style>
 </head>
 <body class="relative text-white">
@@ -144,10 +158,148 @@
     <!-- Lienzo principal del juego -->
     <canvas id="gameCanvas"></canvas>
 
-    <!-- HUD Superior en partida -->
-    <div id="hud" class="fixed top-0 left-0 w-full p-3 sm:p-5 flex justify-between items-start pointer-events-none z-10 gap-2">
-        <!-- Contador de puntuación y mundo (Modo Arcade) -->
-        <div id="scoreContainer" class="opacity-0 transition-opacity duration-300 flex flex-col">
+    <!-- ==========================================
+         PANTALLA 0: PANTALLA DE CARGA INICIAL ANIMADA
+         ========================================== -->
+    <div id="loadingScreen" class="fixed inset-0 z-50 bg-[#050812] flex flex-col items-center justify-center p-6 transition-opacity duration-500">
+        <!-- Partículas decorativas en canvas de carga -->
+        <canvas id="loadingBgCanvas" class="fixed inset-0 w-full h-full pointer-events-none"></canvas>
+
+        <div class="relative z-10 flex flex-col items-center max-w-sm w-full text-center">
+            <!-- Núcleo orbital animado -->
+            <div class="relative w-32 h-32 mb-6 flex items-center justify-center">
+                <div class="absolute inset-0 rounded-full border-2 border-dashed border-cyan-400/50 orbit-ring-1"></div>
+                <div class="absolute inset-3 rounded-full border-2 border-t-fuchsia-500 border-r-amber-400 border-b-transparent border-l-transparent orbit-ring-2"></div>
+                <div class="w-20 h-20 rounded-full bg-gradient-to-br from-cyan-400 via-blue-600 to-fuchsia-600 shadow-[0_0_35px_rgba(0,243,255,0.65)] flex items-center justify-center">
+                    <canvas id="loadingBallCanvas" width="76" height="76"></canvas>
+                </div>
+            </div>
+
+            <span class="px-3 py-0.5 rounded-full bg-cyan-500/15 border border-cyan-400/30 text-cyan-300 text-[10px] font-bold tracking-widest uppercase mb-2">
+                Edición Online &amp; Adviento
+            </span>
+            <h1 class="font-arcade text-3xl sm:text-4xl font-black tracking-tight text-transparent bg-clip-text bg-gradient-to-r from-amber-300 via-cyan-300 to-fuchsia-400 drop-shadow-[0_0_20px_rgba(0,243,255,0.5)] mb-6">
+                SUPER BALLS
+            </h1>
+
+            <!-- Barra de progreso -->
+            <div class="w-full bg-slate-900/90 border border-cyan-500/30 rounded-full h-3.5 p-0.5 overflow-hidden shadow-inner mb-2">
+                <div id="loadingBarFill" class="h-full rounded-full bg-gradient-to-r from-cyan-400 via-sky-400 to-fuchsia-500 transition-all duration-150" style="width: 0%;"></div>
+            </div>
+            <div class="w-full flex justify-between items-center text-[11px] font-semibold">
+                <span id="loadingStatusText" class="text-slate-300">Cargando motores arcade...</span>
+                <span id="loadingPercentText" class="font-arcade text-cyan-300 font-bold">0%</span>
+            </div>
+        </div>
+    </div>
+
+    <!-- ==========================================
+         PANTALLA 1: INICIO DE SESIÓN / REGISTRO DE CUENTA
+         ========================================== -->
+    <div id="authScreen" class="fixed inset-0 z-40 hidden bg-slate-950/85 backdrop-blur-md flex items-center justify-center p-4 overflow-y-auto">
+        <div class="glass-panel rounded-3xl p-5 sm:p-7 max-w-md w-full flex flex-col items-center text-center my-auto">
+            <span class="px-3 py-0.5 rounded-full bg-cyan-500/15 border border-cyan-400/30 text-cyan-300 text-[10px] font-bold tracking-widest uppercase mb-1.5">
+                Cuenta Individual en la Nube
+            </span>
+            <h2 class="font-arcade text-2xl sm:text-3xl font-black text-transparent bg-clip-text bg-gradient-to-r from-amber-300 via-cyan-300 to-fuchsia-400 mb-1">
+                SUPER BALLS
+            </h2>
+            <p class="text-xs text-slate-300 mb-4">
+                Inicia sesión para guardar tu nivel, XP, skins, rango competitivo y calendario en tu perfil personal.
+            </p>
+
+            <!-- Pestañas Entrar / Crear Cuenta -->
+            <div class="grid grid-cols-2 gap-1.5 w-full p-1 bg-slate-900/90 rounded-2xl border border-slate-700/70 mb-4">
+                <button id="authTabLogin" type="button" class="py-2 rounded-xl font-arcade text-xs font-bold uppercase tracking-wider bg-cyan-500 text-slate-950 transition cursor-pointer">
+                    Iniciar Sesión
+                </button>
+                <button id="authTabRegister" type="button" class="py-2 rounded-xl font-arcade text-xs font-bold uppercase tracking-wider text-slate-300 hover:text-white transition cursor-pointer">
+                    Crear Cuenta
+                </button>
+            </div>
+
+            <form id="authForm" class="w-full flex flex-col gap-3 text-left">
+                <div>
+                    <label class="block text-[11px] font-bold text-slate-300 uppercase tracking-wider mb-1">Correo electrónico</label>
+                    <input id="authEmailInput" type="email" required placeholder="jugador@superballs.com" class="w-full px-3.5 py-2.5 rounded-xl bg-slate-900/90 border border-slate-700 focus:border-cyan-400 outline-none text-sm text-white" />
+                </div>
+                <div>
+                    <label class="block text-[11px] font-bold text-slate-300 uppercase tracking-wider mb-1">Contraseña</label>
+                    <input id="authPasswordInput" type="password" required minlength="6" placeholder="Mínimo 6 caracteres" class="w-full px-3.5 py-2.5 rounded-xl bg-slate-900/90 border border-slate-700 focus:border-cyan-400 outline-none text-sm text-white" />
+                </div>
+
+                <div id="authErrorBox" class="hidden text-xs text-rose-300 bg-rose-950/70 border border-rose-500/50 rounded-xl px-3 py-2"></div>
+
+                <button id="authSubmitBtn" type="submit" class="btn-play w-full py-3 mt-1 rounded-2xl font-arcade font-extrabold text-sm text-slate-950 uppercase tracking-wider cursor-pointer">
+                    ENTRAR AL JUEGO
+                </button>
+            </form>
+
+            <div class="w-full flex items-center gap-3 my-3">
+                <div class="flex-1 h-px bg-slate-700/80"></div>
+                <span class="text-[10px] uppercase tracking-widest text-slate-400 font-bold">o acceso rápido</span>
+                <div class="flex-1 h-px bg-slate-700/80"></div>
+            </div>
+
+            <button id="guestLoginBtn" type="button" class="btn-secondary w-full py-2.5 px-4 rounded-2xl font-arcade font-bold text-xs text-cyan-300 uppercase tracking-wider cursor-pointer flex items-center justify-center gap-2">
+                <span>⚡</span>
+                <span>JUGAR CON SESIÓN INSTANTÁNEA</span>
+            </button>
+        </div>
+    </div>
+
+    <!-- ==========================================
+         PANTALLA 2: BIENVENIDA PRIMERA VEZ - ELEGIR NOMBRE
+         ========================================== -->
+    <div id="chooseNameModal" class="fixed inset-0 z-45 hidden bg-slate-950/90 backdrop-blur-md flex items-center justify-center p-4">
+        <div class="glass-panel border-amber-400/50 rounded-3xl p-6 max-w-md w-full flex flex-col items-center text-center">
+            <div class="w-16 h-16 rounded-2xl bg-gradient-to-br from-cyan-400 to-fuchsia-500 flex items-center justify-center text-3xl mb-3 shadow-lg">
+                🎮
+            </div>
+            <span class="text-[10px] font-arcade font-bold uppercase tracking-widest text-amber-300 mb-1">
+                ¡Bienvenido a Super Balls!
+            </span>
+            <h2 class="font-arcade text-xl sm:text-2xl font-black text-white mb-2">
+                ELIGE TU NOMBRE DE JUGADOR
+            </h2>
+            <p class="text-xs text-slate-300 mb-4">
+                Este nombre aparecerá en tu perfil, en las salas online y frente a tus rivales en el modo competitivo.
+            </p>
+
+            <form id="chooseNameForm" class="w-full flex flex-col gap-3">
+                <input id="playerNameInput" type="text" required maxlength="16" minlength="3" placeholder="Ej. TurboBall_99" class="w-full px-4 py-3 rounded-2xl bg-slate-900 border-2 border-cyan-400/50 focus:border-cyan-300 outline-none text-center font-arcade text-base font-bold text-white tracking-wide" />
+                <span id="nameErrorText" class="hidden text-xs text-rose-400 font-semibold"></span>
+                <button type="submit" class="btn-play w-full py-3.5 rounded-2xl font-arcade font-extrabold text-sm text-slate-950 uppercase tracking-wider cursor-pointer">
+                    GUARDAR NOMBRE Y EMPEZAR
+                </button>
+            </form>
+        </div>
+    </div>
+
+    <!-- ==========================================
+         HUD SUPERIOR EN PARTIDA Y PERFIL DE SESIÓN
+         ========================================== -->
+    <div id="hud" class="fixed top-0 left-0 w-full p-2.5 sm:p-4 flex justify-between items-start pointer-events-none z-25 gap-2">
+        <!-- Tarjeta de Perfil del Jugador (Visible en el Menú) -->
+        <div id="profilePill" class="hidden pointer-events-auto glass-panel rounded-2xl px-3 py-2 flex items-center gap-2.5 border-cyan-400/35 max-w-[56%] sm:max-w-xs">
+            <div class="w-8 h-8 rounded-xl bg-gradient-to-br from-cyan-400 to-blue-600 flex items-center justify-center font-arcade font-black text-slate-950 text-sm shrink-0">
+                <span id="profileInitial">P</span>
+            </div>
+            <div class="flex flex-col min-w-0 text-left">
+                <div class="flex items-center gap-1">
+                    <span id="profileNameDisplay" class="font-arcade text-xs font-bold text-white truncate">Jugador</span>
+                    <button id="editNameBtn" title="Cambiar nombre" class="text-[11px] text-cyan-300 hover:text-amber-300 px-1 cursor-pointer">✎</button>
+                </div>
+                <div class="flex items-center gap-1.5 text-[10px]">
+                    <span id="profileSaveIndicator" class="text-emerald-400 font-semibold">✓ Guardado</span>
+                    <span class="text-slate-600">•</span>
+                    <button id="logoutBtn" class="text-rose-300 hover:text-rose-200 font-bold uppercase cursor-pointer">Salir</button>
+                </div>
+            </div>
+        </div>
+
+        <!-- Contador de puntuación y mundo (Modo Arcade en partida) -->
+        <div id="scoreContainer" class="hidden opacity-0 transition-opacity duration-300 flex flex-col">
             <span id="hudWorldLabel" class="text-[11px] uppercase tracking-widest text-cyan-400 font-bold drop-shadow">Ciudad Neón</span>
             <div class="flex items-baseline gap-2.5">
                 <span id="currentScore" class="font-arcade text-3xl sm:text-5xl font-black text-white drop-shadow-[0_2px_10px_rgba(0,0,0,0.85)]">0</span>
@@ -158,18 +310,14 @@
         <!-- Barra de Carrera 1v1 Competitivo (Oculta salvo en carrera competitiva) -->
         <div id="raceHud" class="hidden flex-col items-center flex-1 max-w-md mx-auto glass-panel border-fuchsia-500/60 rounded-2xl px-3.5 py-2 bg-slate-950/90 shadow-[0_0_25px_rgba(217,70,239,0.4)]">
             <div class="flex justify-between w-full items-center text-[10px] sm:text-xs font-bold mb-1.5">
-                <span class="text-cyan-300 truncate max-w-[38%]">TÚ (<span id="racePlayerPct">0%</span>)</span>
+                <span class="text-cyan-300 truncate max-w-[38%]"><span id="raceMyName">TÚ</span> (<span id="racePlayerPct">0%</span>)</span>
                 <span id="raceWorldBadge" class="font-arcade text-[9px] uppercase tracking-widest text-amber-300 px-2 py-0.5 rounded bg-slate-800">🏁 META</span>
                 <span class="text-rose-400 truncate max-w-[38%] text-right"><span id="raceRivalName">Rival</span> (<span id="raceRivalPct">0%</span>)</span>
             </div>
             <div class="relative w-full h-3 bg-slate-900 rounded-full border border-slate-700 flex items-center px-1">
-                <!-- Pista de progreso -->
                 <div id="racePlayerBar" class="absolute left-0 top-0 h-full rounded-full bg-cyan-500/30 transition-all duration-75" style="width: 0%;"></div>
-                <!-- Marcador Rival -->
                 <div id="raceRivalMarker" class="absolute w-3.5 h-3.5 rounded-full bg-rose-500 border-2 border-white shadow transition-all duration-75 z-10" style="left: 0%;"></div>
-                <!-- Marcador Jugador -->
                 <div id="racePlayerMarker" class="absolute w-4 h-4 rounded-full bg-cyan-400 border-2 border-white shadow-[0_0_10px_#00f3ff] transition-all duration-75 z-20" style="left: 0%;"></div>
-                <!-- Bandera de Meta -->
                 <span class="absolute right-1 text-xs leading-none">🏁</span>
             </div>
             <div id="stunIndicator" class="hidden text-[10px] font-arcade font-black text-rose-400 uppercase tracking-wider mt-1 animate-pulse">
@@ -189,17 +337,17 @@
         </div>
 
         <!-- Controles derechos: Monedas y Silencio -->
-        <div class="flex items-center gap-2 pointer-events-auto shrink-0">
-            <div class="glass-panel rounded-2xl px-3 py-2.5 flex items-center gap-1.5 border-amber-400/40">
+        <div class="flex items-center gap-2 pointer-events-auto shrink-0 ml-auto">
+            <div class="glass-panel rounded-2xl px-3 py-2 flex items-center gap-1.5 border-amber-400/40">
                 <span class="w-4 h-4 rounded-full bg-gradient-to-br from-yellow-300 to-amber-500 border border-yellow-100 flex items-center justify-center text-[9px] font-black text-amber-950 shadow">$</span>
                 <span id="coinCounterDisplay" class="font-arcade text-xs sm:text-sm font-black text-amber-300">0</span>
             </div>
 
-            <button id="soundToggleBtn" aria-label="Alternar sonido" class="p-2.5 sm:p-3 rounded-2xl glass-panel text-cyan-300 hover:text-white hover:border-cyan-400 transition-all active:scale-90 flex items-center justify-center cursor-pointer">
-                <svg id="iconSoundOn" xmlns="http://www.w3.org/2000/svg" class="h-5 w-5 sm:h-6 sm:w-6" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
+            <button id="soundToggleBtn" aria-label="Alternar sonido" class="p-2.5 rounded-2xl glass-panel text-cyan-300 hover:text-white hover:border-cyan-400 transition-all active:scale-90 flex items-center justify-center cursor-pointer">
+                <svg id="iconSoundOn" xmlns="http://www.w3.org/2000/svg" class="h-5 w-5" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
                     <path stroke-linecap="round" stroke-linejoin="round" d="M15.536 8.464a5 5 0 010 7.072m2.828-9.9a9 9 0 010 12.728M5.586 15H4a1 1 0 01-1-1v-4a1 1 0 011-1h1.586l4.707-4.707C10.923 3.663 12 4.109 12 5v14c0 .891-1.077 1.337-1.707.707L5.586 15z" />
                 </svg>
-                <svg id="iconSoundOff" xmlns="http://www.w3.org/2000/svg" class="h-5 w-5 sm:h-6 sm:w-6 hidden text-rose-400" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
+                <svg id="iconSoundOff" xmlns="http://www.w3.org/2000/svg" class="h-5 w-5 hidden text-rose-400" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
                     <path stroke-linecap="round" stroke-linejoin="round" d="M5.586 15H4a1 1 0 01-1-1v-4a1 1 0 011-1h1.586l4.707-4.707C10.923 3.663 12 4.109 12 5v14c0 .891-1.077 1.337-1.707.707L5.586 15z" />
                     <path stroke-linecap="round" stroke-linejoin="round" d="M17 14l2-2m0 0l2-2m-2 2l-2-2m2 2l2 2" />
                 </svg>
@@ -220,12 +368,14 @@
         </div>
     </div>
 
-    <!-- Pantalla de Menú Principal -->
-    <div id="mainMenu" class="fixed inset-0 flex flex-col items-center justify-center p-3 sm:p-4 pb-24 sm:pb-16 z-20 transition-opacity duration-300 overflow-y-auto">
+    <!-- ==========================================
+         PANTALLA 3: MENÚ PRINCIPAL DEL JUEGO
+         ========================================== -->
+    <div id="mainMenu" class="fixed inset-0 hidden flex flex-col items-center justify-center p-3 pt-16 sm:p-4 pb-24 sm:pb-16 z-20 transition-opacity duration-300 overflow-y-auto">
         <div class="glass-panel rounded-3xl p-4 sm:p-5 max-w-md w-full text-center flex flex-col items-center my-auto">
             
             <!-- Encabezado con Título y Rango Competitivo Actual -->
-            <div class="w-full flex items-center justify-between mb-1.5">
+            <div class="w-full flex items-center justify-between mb-1">
                 <span class="px-2.5 py-0.5 rounded-full bg-cyan-500/15 border border-cyan-400/30 text-cyan-300 text-[10px] font-bold tracking-widest uppercase">
                     Arcade 2D
                 </span>
@@ -243,8 +393,8 @@
 
             <!-- Vista previa giratoria de la Skin + Estela equipada -->
             <div class="relative flex flex-col items-center justify-center mb-2">
-                <div class="w-24 h-18 rounded-2xl bg-slate-900/80 border border-cyan-400/30 flex items-center justify-center shadow-inner overflow-hidden">
-                    <canvas id="menuBallPreview" width="96" height="72"></canvas>
+                <div class="w-24 h-16 rounded-2xl bg-slate-900/80 border border-cyan-400/30 flex items-center justify-center shadow-inner overflow-hidden">
+                    <canvas id="menuBallPreview" width="96" height="64"></canvas>
                 </div>
                 <div class="flex items-center gap-2 mt-1">
                     <span id="equippedSkinLabel" class="text-[11px] font-bold text-cyan-200">Clásica Neón</span>
@@ -290,7 +440,7 @@
                 </div>
             </div>
 
-            <!-- Botones Principales: ARCADE (JUGAR) y COMPETITIVO 1v1 -->
+            <!-- Botones Principales: ARCADE (JUGAR) y COMPETITIVO 1v1 ONLINE -->
             <div class="grid grid-cols-2 gap-2 w-full mb-2">
                 <button id="playBtn" class="btn-play py-3 px-3 rounded-2xl font-arcade font-extrabold text-sm sm:text-base text-slate-950 tracking-wider uppercase cursor-pointer">
                     JUGAR
@@ -352,7 +502,7 @@
     </div>
 
     <!-- Barra compacta de Nivel y XP en la esquina inferior derecha -->
-    <div id="xpWidget" class="fixed bottom-3 right-3 sm:bottom-4 sm:right-4 z-25 glass-panel rounded-2xl px-3.5 py-2 flex items-center gap-3 w-[calc(100%-1.5rem)] sm:w-72 max-w-xs border-cyan-400/35 shadow-xl transition-all duration-300">
+    <div id="xpWidget" class="hidden fixed bottom-3 right-3 sm:bottom-4 sm:right-4 z-25 glass-panel rounded-2xl px-3.5 py-2 flex items-center gap-3 w-[calc(100%-1.5rem)] sm:w-72 max-w-xs border-cyan-400/35 shadow-xl transition-all duration-300">
         <div class="flex flex-col items-center justify-center bg-gradient-to-br from-cyan-400 to-blue-600 text-slate-950 rounded-xl px-2.5 py-1.5 shrink-0 shadow-[0_0_12px_rgba(0,243,255,0.4)]">
             <span class="text-[9px] font-black uppercase tracking-tighter leading-none">NIVEL</span>
             <span id="playerLevelBadge" class="font-arcade text-lg sm:text-xl font-black leading-tight">1</span>
@@ -370,7 +520,7 @@
     </div>
 
     <!-- Modal 1: Personalización (Pestañas: SKINS y ESTELAS) -->
-    <div id="skinsModal" class="fixed inset-0 flex items-center justify-center p-4 z-30 hidden bg-slate-950/80 backdrop-blur-sm">
+    <div id="skinsModal" class="fixed inset-0 flex items-center justify-center p-4 z-35 hidden bg-slate-950/80 backdrop-blur-sm">
         <div class="glass-panel rounded-3xl p-5 sm:p-6 max-w-lg w-full flex flex-col max-h-[88vh]">
             <div class="flex items-center justify-between mb-3 pb-3 border-b border-slate-700/70">
                 <div>
@@ -402,7 +552,7 @@
     </div>
 
     <!-- Modal 2: Misiones y Retos -->
-    <div id="missionsModal" class="fixed inset-0 flex items-center justify-center p-4 z-30 hidden bg-slate-950/80 backdrop-blur-sm">
+    <div id="missionsModal" class="fixed inset-0 flex items-center justify-center p-4 z-35 hidden bg-slate-950/80 backdrop-blur-sm">
         <div class="glass-panel rounded-3xl p-5 sm:p-6 max-w-md w-full flex flex-col max-h-[88vh]">
             <div class="flex items-center justify-between mb-4 pb-3 border-b border-slate-700/70">
                 <div>
@@ -425,7 +575,7 @@
     </div>
 
     <!-- Modal 3: Cofre Sorpresa -->
-    <div id="chestModal" class="fixed inset-0 flex items-center justify-center p-4 z-30 hidden bg-slate-950/80 backdrop-blur-sm">
+    <div id="chestModal" class="fixed inset-0 flex items-center justify-center p-4 z-35 hidden bg-slate-950/80 backdrop-blur-sm">
         <div class="glass-panel border-amber-400/40 rounded-3xl p-5 sm:p-6 max-w-sm w-full flex flex-col items-center text-center">
             <div class="flex items-center justify-between w-full mb-3 pb-2 border-b border-slate-700/70">
                 <h2 class="font-arcade text-lg font-bold text-amber-300">COFRE SORPRESA</h2>
@@ -457,7 +607,7 @@
     </div>
 
     <!-- Modal 4: Recompensas Diarias (Racha 7 días) -->
-    <div id="dailyModal" class="fixed inset-0 flex items-center justify-center p-4 z-30 hidden bg-slate-950/80 backdrop-blur-sm">
+    <div id="dailyModal" class="fixed inset-0 flex items-center justify-center p-4 z-35 hidden bg-slate-950/80 backdrop-blur-sm">
         <div class="glass-panel border-sky-400/40 rounded-3xl p-5 sm:p-6 max-w-md w-full flex flex-col max-h-[88vh]">
             <div class="flex items-center justify-between mb-3 pb-3 border-b border-slate-700/70">
                 <div>
@@ -480,7 +630,7 @@
     </div>
 
     <!-- Modal 5: Calendario de Adviento (1 al 24 de Diciembre) -->
-    <div id="adventModal" class="fixed inset-0 flex items-center justify-center p-4 z-30 hidden bg-slate-950/85 backdrop-blur-sm">
+    <div id="adventModal" class="fixed inset-0 flex items-center justify-center p-4 z-35 hidden bg-slate-950/85 backdrop-blur-sm">
         <div class="glass-panel border-emerald-400/50 rounded-3xl p-5 sm:p-6 max-w-lg w-full flex flex-col max-h-[90vh]">
             <div class="flex items-center justify-between mb-3 pb-3 border-b border-slate-700/70">
                 <div>
@@ -505,13 +655,15 @@
         </div>
     </div>
 
-    <!-- Modal 6: Modo Competitivo 1v1 (Rangos, Matchmaking y Resultado) -->
+    <!-- ==========================================
+         MODAL 6: MODO COMPETITIVO ONLINE 1v1 (LOBBY, EMPAREJANDO, MINI-MENÚ VS, RESULTADO)
+         ========================================== -->
     <div id="compModal" class="fixed inset-0 flex items-center justify-center p-4 z-35 hidden bg-slate-950/85 backdrop-blur-sm">
         <div class="glass-panel border-fuchsia-500/50 rounded-3xl p-5 sm:p-6 max-w-md w-full flex flex-col items-center text-center max-h-[90vh] overflow-y-auto">
             <div class="flex items-center justify-between w-full mb-3 pb-2 border-b border-slate-700/70">
                 <div class="flex items-center gap-2">
                     <span class="text-lg">⚔️</span>
-                    <h2 class="font-arcade text-base sm:text-lg font-black text-fuchsia-300 uppercase">MODO COMPETITIVO 1v1</h2>
+                    <h2 class="font-arcade text-base sm:text-lg font-black text-fuchsia-300 uppercase">COMPETITIVO ONLINE 1v1</h2>
                 </div>
                 <button id="closeCompBtn" aria-label="Cerrar competitivo" class="p-2 rounded-xl bg-slate-800/90 hover:bg-slate-700 text-slate-300 hover:text-white transition cursor-pointer">
                     <svg xmlns="http://www.w3.org/2000/svg" class="h-5 w-5" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2.5">
@@ -522,8 +674,7 @@
 
             <!-- Vista 1: Lobby Competitivo -->
             <div id="compLobbyView" class="w-full flex flex-col items-center">
-                <!-- Tarjeta de Rango Actual -->
-                <div id="compRankCard" class="w-full rounded-2xl p-4 bg-slate-900/90 border border-fuchsia-400/40 mb-3 flex flex-col items-center">
+                <div class="w-full rounded-2xl p-4 bg-slate-900/90 border border-fuchsia-400/40 mb-3 flex flex-col items-center">
                     <span class="text-[10px] uppercase tracking-widest text-slate-400 font-bold mb-1">Tu División Actual</span>
                     <div class="flex items-center gap-2.5 my-1">
                         <span id="compRankIcon" class="text-4xl">🗑️</span>
@@ -531,7 +682,6 @@
                     </div>
                     <span id="compRpText" class="font-arcade text-xs font-bold text-amber-300 mb-2">0 RP</span>
 
-                    <!-- Barra hacia siguiente rango -->
                     <div class="w-full h-2.5 bg-slate-950 rounded-full overflow-hidden border border-slate-700 p-0.5 mb-1">
                         <div id="compRankProgressBar" class="h-full rounded-full bg-gradient-to-r from-fuchsia-500 to-amber-400 transition-all" style="width: 0%;"></div>
                     </div>
@@ -545,22 +695,82 @@
                 </div>
 
                 <p class="text-xs text-slate-300 mb-4 leading-relaxed">
-                    Compite en un <span class="text-cyan-300 font-bold">mapa aleatorio</span> con sus enemigos. ¡El primero en cruzar la <span class="text-amber-300 font-bold">línea de meta</span> sube de rango!
+                    Te empareja online con otro jugador en un <span class="text-cyan-300 font-bold">mapa aleatorio</span> con sus enemigos. ¡El primero en llegar a la <span class="text-amber-300 font-bold">meta</span> sube de rango!
                 </p>
 
                 <button id="findMatchBtn" class="btn-comp w-full py-3.5 px-6 rounded-2xl font-arcade font-extrabold text-base text-white uppercase tracking-wider cursor-pointer">
-                    BUSCAR PARTIDA 1v1
+                    EMPAREJAR ONLINE
                 </button>
             </div>
 
-            <!-- Vista 2: Buscando Rival (Matchmaking animado) -->
-            <div id="compSearchingView" class="hidden w-full py-6 flex flex-col items-center">
-                <div class="w-16 h-16 rounded-full border-4 border-fuchsia-500/30 border-t-cyan-400 animate-spin mb-4"></div>
-                <span id="matchmakingStatusText" class="font-arcade text-sm font-bold text-cyan-300 uppercase tracking-wider mb-1">Buscando oponente...</span>
-                <span id="matchmakingSubText" class="text-xs text-slate-400">Emparejando en división <span id="searchDivisionLabel" class="text-white font-bold">Basura</span></span>
+            <!-- Vista 2: Emparejando en Cola Online -->
+            <div id="compSearchingView" class="hidden w-full py-5 flex flex-col items-center">
+                <div class="relative w-20 h-20 mb-4 flex items-center justify-center">
+                    <div class="absolute inset-0 rounded-full border-4 border-fuchsia-500/30 border-t-cyan-400 animate-spin"></div>
+                    <span class="text-2xl">🌐</span>
+                </div>
+                <span id="matchmakingStatusText" class="font-arcade text-base font-black text-cyan-300 uppercase tracking-wider mb-1 animate-pulse">
+                    EMPAREJANDO...
+                </span>
+                <span id="matchmakingSubText" class="text-xs text-slate-300 mb-4">
+                    Buscando otro jugador conectado en sala online...
+                </span>
+
+                <div class="flex flex-col gap-2 w-full">
+                    <button id="playBotFallbackBtn" class="hidden w-full py-2.5 px-4 rounded-xl bg-amber-500/20 border border-amber-400/60 text-amber-300 font-arcade text-xs font-bold uppercase cursor-pointer hover:bg-amber-500/30 transition">
+                        ⚡ JUGAR CONTRA RIVAL RÁPIDO AHORA
+                    </button>
+                    <button id="cancelMatchmakingBtn" class="btn-secondary w-full py-2.5 px-4 rounded-xl font-arcade text-xs font-bold text-slate-300 uppercase cursor-pointer">
+                        CANCELAR BÚSQUEDA
+                    </button>
+                </div>
             </div>
 
-            <!-- Vista 3: Resultado de la Carrera Competitiva -->
+            <!-- Vista 3: Mini-Menú Previo de Enfrentamiento (VS: Nivel, XP, Rango y Skin de ambos) -->
+            <div id="compVsView" class="hidden w-full flex flex-col items-center">
+                <span class="px-3 py-0.5 rounded-full bg-emerald-500/20 border border-emerald-400/50 text-emerald-300 text-[10px] font-arcade font-bold uppercase tracking-widest mb-2">
+                    ¡RIVAL ENCONTRADO!
+                </span>
+                <span id="vsWorldLabel" class="text-xs font-bold text-amber-300 mb-3">
+                    Mapa seleccionado: Ciudad Neón
+                </span>
+
+                <div class="grid grid-cols-11 gap-1.5 w-full items-center mb-4">
+                    <!-- Tarjeta Jugador 1 (Tú) -->
+                    <div class="col-span-5 rounded-2xl p-3 bg-cyan-950/40 border border-cyan-400/60 flex flex-col items-center">
+                        <canvas id="vsMyBallCanvas" width="56" height="56" class="mb-1"></canvas>
+                        <span id="vsMyName" class="font-arcade text-xs font-black text-white truncate max-w-full">Tú</span>
+                        <span id="vsMyRank" class="text-[10px] font-bold text-cyan-300 mt-0.5">🗑️ Basura (0 RP)</span>
+                        <div class="w-full mt-2 pt-1.5 border-t border-cyan-500/20 flex flex-col text-[10px]">
+                            <span id="vsMyLevel" class="font-arcade font-bold text-amber-300">Nivel 1</span>
+                            <span id="vsMyXp" class="text-slate-300">0 XP Total</span>
+                        </div>
+                    </div>
+
+                    <!-- Emblema VS -->
+                    <div class="col-span-1 flex flex-col items-center justify-center">
+                        <span class="font-arcade text-base sm:text-lg font-black text-transparent bg-clip-text bg-gradient-to-b from-amber-300 to-rose-500">VS</span>
+                    </div>
+
+                    <!-- Tarjeta Jugador 2 (Rival) -->
+                    <div class="col-span-5 rounded-2xl p-3 bg-rose-950/40 border border-rose-400/60 flex flex-col items-center">
+                        <canvas id="vsRivalBallCanvas" width="56" height="56" class="mb-1"></canvas>
+                        <span id="vsRivalName" class="font-arcade text-xs font-black text-white truncate max-w-full">Rival</span>
+                        <span id="vsRivalRank" class="text-[10px] font-bold text-rose-300 mt-0.5">🥉 Bronce (120 RP)</span>
+                        <div class="w-full mt-2 pt-1.5 border-t border-rose-500/20 flex flex-col text-[10px]">
+                            <span id="vsRivalLevel" class="font-arcade font-bold text-amber-300">Nivel 2</span>
+                            <span id="vsRivalXp" class="text-slate-300">240 XP Total</span>
+                        </div>
+                    </div>
+                </div>
+
+                <div class="w-full py-2.5 rounded-2xl bg-slate-900/90 border border-amber-400/40">
+                    <span class="text-xs text-slate-300">La carrera comienza en </span>
+                    <span id="vsCountdownNumber" class="font-arcade text-lg font-black text-amber-300">4</span>
+                </div>
+            </div>
+
+            <!-- Vista 4: Resultado de la Carrera Competitiva -->
             <div id="compResultView" class="hidden w-full flex flex-col items-center">
                 <div id="compResultBanner" class="w-full rounded-2xl p-4 mb-3 border">
                     <span id="compResultEmoji" class="text-4xl block mb-1">🏆</span>
@@ -595,18 +805,49 @@
         </div>
     </div>
 
-    <script>
-        /**
-         * SUPER BALLS - Arcade 2D Completo
-         * Incluye:
-         * - Mundos con récord individual y enemigos temáticos
-         * - Skins (incluye Bola de Navidad) + Estelas equipables (incluye Dorada y Copos de Nieve)
-         * - Nivel y XP progresivos + Monedas + Misiones + Cofres
-         * - Jefes (Bosses) cada 20 puntos en modo arcade
-         * - Recompensas Diarias (racha 7 días) y Calendario de Adviento (1 al 24 de diciembre)
-         * - Modo Competitivo 1v1 con carrera a la meta en mapa aleatorio y 8 rangos:
-         *   Basura, Bronce, Plata, Oro, Diamante, Dios, Gran Dios y SBL
-         */
+    <script type="module">
+        import { initializeApp } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-app.js";
+        import {
+            getAuth,
+            signInAnonymously,
+            signInWithCustomToken,
+            signInWithEmailAndPassword,
+            createUserWithEmailAndPassword,
+            onAuthStateChanged,
+            signOut
+        } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-auth.js";
+        import {
+            getFirestore,
+            doc,
+            getDoc,
+            setDoc,
+            updateDoc,
+            deleteDoc,
+            onSnapshot,
+            collection,
+            getDocs
+        } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-firestore.js";
+
+        // ==========================================
+        // 0. INICIALIZACIÓN FIREBASE (AUTH + FIRESTORE)
+        // ==========================================
+        const appId = typeof __app_id !== 'undefined' ? __app_id : 'super-balls-arcade';
+        let firebaseApp = null;
+        let auth = null;
+        let db = null;
+        let firebaseReady = false;
+
+        try {
+            if (typeof __firebase_config !== 'undefined' && __firebase_config) {
+                const firebaseConfig = JSON.parse(__firebase_config);
+                firebaseApp = initializeApp(firebaseConfig);
+                auth = getAuth(firebaseApp);
+                db = getFirestore(firebaseApp);
+                firebaseReady = true;
+            }
+        } catch (err) {
+            console.warn('Modo offline / local activo:', err);
+        }
 
         // ==========================================
         // 1. MOTOR DE AUDIO SINTETIZADO (Web Audio API)
@@ -616,23 +857,18 @@
                 this.ctx = null;
                 this.enabled = true;
             }
-
             init() {
                 if (!this.ctx) {
                     const AudioContext = window.AudioContext || window.webkitAudioContext;
                     if (AudioContext) this.ctx = new AudioContext();
                 }
-                if (this.ctx && this.ctx.state === 'suspended') {
-                    this.ctx.resume();
-                }
+                if (this.ctx && this.ctx.state === 'suspended') this.ctx.resume();
             }
-
             toggle() {
                 this.enabled = !this.enabled;
                 if (this.enabled) this.init();
                 return this.enabled;
             }
-
             playJump() {
                 if (!this.enabled) return;
                 this.init();
@@ -645,12 +881,9 @@
                 osc.frequency.exponentialRampToValueAtTime(620, now + 0.12);
                 gain.gain.setValueAtTime(0.18, now);
                 gain.gain.exponentialRampToValueAtTime(0.001, now + 0.13);
-                osc.connect(gain);
-                gain.connect(this.ctx.destination);
-                osc.start(now);
-                osc.stop(now + 0.14);
+                osc.connect(gain); gain.connect(this.ctx.destination);
+                osc.start(now); osc.stop(now + 0.14);
             }
-
             playWallBounce() {
                 if (!this.enabled) return;
                 this.init();
@@ -663,12 +896,9 @@
                 osc.frequency.exponentialRampToValueAtTime(95, now + 0.08);
                 gain.gain.setValueAtTime(0.14, now);
                 gain.gain.exponentialRampToValueAtTime(0.001, now + 0.09);
-                osc.connect(gain);
-                gain.connect(this.ctx.destination);
-                osc.start(now);
-                osc.stop(now + 0.1);
+                osc.connect(gain); gain.connect(this.ctx.destination);
+                osc.start(now); osc.stop(now + 0.1);
             }
-
             playScore() {
                 if (!this.enabled) return;
                 this.init();
@@ -681,12 +911,9 @@
                 osc.frequency.setValueAtTime(880, now + 0.05);
                 gain.gain.setValueAtTime(0.08, now);
                 gain.gain.exponentialRampToValueAtTime(0.001, now + 0.14);
-                osc.connect(gain);
-                gain.connect(this.ctx.destination);
-                osc.start(now);
-                osc.stop(now + 0.15);
+                osc.connect(gain); gain.connect(this.ctx.destination);
+                osc.start(now); osc.stop(now + 0.15);
             }
-
             playCoin() {
                 if (!this.enabled) return;
                 this.init();
@@ -699,12 +926,9 @@
                 osc.frequency.setValueAtTime(1318.51, now + 0.055);
                 gain.gain.setValueAtTime(0.12, now);
                 gain.gain.exponentialRampToValueAtTime(0.001, now + 0.18);
-                osc.connect(gain);
-                gain.connect(this.ctx.destination);
-                osc.start(now);
-                osc.stop(now + 0.19);
+                osc.connect(gain); gain.connect(this.ctx.destination);
+                osc.start(now); osc.stop(now + 0.19);
             }
-
             playSelect() {
                 if (!this.enabled) return;
                 this.init();
@@ -717,12 +941,9 @@
                 osc.frequency.exponentialRampToValueAtTime(660, now + 0.08);
                 gain.gain.setValueAtTime(0.12, now);
                 gain.gain.exponentialRampToValueAtTime(0.001, now + 0.09);
-                osc.connect(gain);
-                gain.connect(this.ctx.destination);
-                osc.start(now);
-                osc.stop(now + 0.1);
+                osc.connect(gain); gain.connect(this.ctx.destination);
+                osc.start(now); osc.stop(now + 0.1);
             }
-
             playWarning() {
                 if (!this.enabled) return;
                 this.init();
@@ -735,12 +956,9 @@
                 osc.frequency.setValueAtTime(960, now + 0.06);
                 gain.gain.setValueAtTime(0.06, now);
                 gain.gain.exponentialRampToValueAtTime(0.001, now + 0.12);
-                osc.connect(gain);
-                gain.connect(this.ctx.destination);
-                osc.start(now);
-                osc.stop(now + 0.13);
+                osc.connect(gain); gain.connect(this.ctx.destination);
+                osc.start(now); osc.stop(now + 0.13);
             }
-
             playBossRoar() {
                 if (!this.enabled) return;
                 this.init();
@@ -753,12 +971,9 @@
                 osc.frequency.linearRampToValueAtTime(55, now + 0.55);
                 gain.gain.setValueAtTime(0.24, now);
                 gain.gain.exponentialRampToValueAtTime(0.001, now + 0.6);
-                osc.connect(gain);
-                gain.connect(this.ctx.destination);
-                osc.start(now);
-                osc.stop(now + 0.62);
+                osc.connect(gain); gain.connect(this.ctx.destination);
+                osc.start(now); osc.stop(now + 0.62);
             }
-
             playCrash() {
                 if (!this.enabled) return;
                 this.init();
@@ -771,33 +986,9 @@
                 osc.frequency.exponentialRampToValueAtTime(32, now + 0.42);
                 gain.gain.setValueAtTime(0.32, now);
                 gain.gain.exponentialRampToValueAtTime(0.001, now + 0.45);
-                osc.connect(gain);
-                gain.connect(this.ctx.destination);
-                osc.start(now);
-                osc.stop(now + 0.46);
-
-                const bufferSize = this.ctx.sampleRate * 0.35;
-                const buffer = this.ctx.createBuffer(1, bufferSize, this.ctx.sampleRate);
-                const data = buffer.getChannelData(0);
-                for (let i = 0; i < bufferSize; i++) data[i] = Math.random() * 2 - 1;
-                const noise = this.ctx.createBufferSource();
-                noise.buffer = buffer;
-
-                const noiseFilter = this.ctx.createBiquadFilter();
-                noiseFilter.type = 'lowpass';
-                noiseFilter.frequency.setValueAtTime(900, now);
-                noiseFilter.frequency.linearRampToValueAtTime(120, now + 0.35);
-
-                const noiseGain = this.ctx.createGain();
-                noiseGain.gain.setValueAtTime(0.28, now);
-                noiseGain.gain.exponentialRampToValueAtTime(0.001, now + 0.35);
-
-                noise.connect(noiseFilter);
-                noiseFilter.connect(noiseGain);
-                noiseGain.connect(this.ctx.destination);
-                noise.start(now);
+                osc.connect(gain); gain.connect(this.ctx.destination);
+                osc.start(now); osc.stop(now + 0.46);
             }
-
             playLocked() {
                 if (!this.enabled) return;
                 this.init();
@@ -810,12 +1001,9 @@
                 osc.frequency.setValueAtTime(115, now + 0.08);
                 gain.gain.setValueAtTime(0.14, now);
                 gain.gain.exponentialRampToValueAtTime(0.001, now + 0.18);
-                osc.connect(gain);
-                gain.connect(this.ctx.destination);
-                osc.start(now);
-                osc.stop(now + 0.19);
+                osc.connect(gain); gain.connect(this.ctx.destination);
+                osc.start(now); osc.stop(now + 0.19);
             }
-
             playLevelUp() {
                 if (!this.enabled) return;
                 this.init();
@@ -830,10 +1018,8 @@
                     osc.frequency.setValueAtTime(freq, start);
                     gain.gain.setValueAtTime(0.16, start);
                     gain.gain.exponentialRampToValueAtTime(0.001, start + 0.28);
-                    osc.connect(gain);
-                    gain.connect(this.ctx.destination);
-                    osc.start(start);
-                    osc.stop(start + 0.3);
+                    osc.connect(gain); gain.connect(this.ctx.destination);
+                    osc.start(start); osc.stop(start + 0.3);
                 });
             }
         }
@@ -847,9 +1033,8 @@
             { id: 'football', name: 'Fútbol', unlockLevel: 3, specialSource: null, trailColor: 'rgba(255, 255, 255, ', particleColors: ['#ffffff', '#1e293b', '#94a3b8'], rotates: true },
             { id: 'tennis', name: 'Tenis', unlockLevel: 4, specialSource: null, trailColor: 'rgba(190, 242, 100, ', particleColors: ['#bef264', '#a3e635', '#ffffff'], rotates: true },
             { id: 'basketball', name: 'Baloncesto', unlockLevel: 5, specialSource: null, trailColor: 'rgba(249, 115, 22, ', particleColors: ['#f97316', '#ea580c', '#fed7aa'], rotates: true },
-            { id: 'eightball', name: 'Billar 8', unlockLevel: 7, specialSource: null, trailColor: 'rgba(148, 163, 184, ', particleColors: ['#1e293b', '#ffffff', '#64748b'], rotates: true },
-            { id: 'pokeball', name: 'Esfera Energía', unlockLevel: 9, specialSource: null, trailColor: 'rgba(244, 63, 94, ', particleColors: ['#ef4444', '#ffffff', '#38bdf8'], rotates: true },
-            { id: 'christmas', name: 'Bola Navidad', unlockLevel: 99, specialSource: 'ADVENT', trailColor: 'rgba(239, 68, 68, ', particleColors: ['#ef4444', '#22c55e', '#facc15'], rotates: true }
+            { id: 'goldstar', name: 'Estrella Dorada', unlockLevel: 7, specialSource: null, trailColor: 'rgba(250, 204, 21, ', particleColors: ['#facc15', '#fef08a', '#f59e0b'], rotates: true },
+            { id: 'christmas', name: 'Bola Navidad', unlockLevel: 1, specialSource: 'ADVENT', trailColor: 'rgba(239, 68, 68, ', particleColors: ['#ef4444', '#22c55e', '#facc15'], rotates: true }
         ];
 
         const TRAILS = [
@@ -858,15 +1043,13 @@
             { id: 'electric', name: 'Rayos', unlockLevel: 4, specialSource: null, icon: '⚡' },
             { id: 'rainbow', name: 'Arcoíris', unlockLevel: 6, specialSource: null, icon: '🌈' },
             { id: 'gold', name: 'Dorada', unlockLevel: 99, specialSource: 'DAILY', icon: '👑' },
-            { id: 'snow', name: 'Copos Nieve', unlockLevel: 99, specialSource: 'ADVENT', icon: '❄️' },
-            { id: 'music', name: 'Notas', unlockLevel: 99, specialSource: 'CHEST', icon: '🎵' },
-            { id: 'pixel', name: 'Píxeles', unlockLevel: 99, specialSource: 'CHEST', icon: '👾' }
+            { id: 'snow', name: 'Copos Nieve', unlockLevel: 1, specialSource: 'ADVENT', icon: '❄️' }
         ];
 
         const WORLDS = [
             {
                 id: 'neon', name: 'Ciudad Neón', desc: 'Noche cyberpunk y láseres', unlockLevel: 1,
-                bossName: '⚠️ TITÁN CIBERNÉTICO',
+                bossName: '⚠️ DRON SUPREMO',
                 skyTop: '#050811', skyMid: '#091022', skyBot: '#050811',
                 borderBg: '#0c162d', borderLine: '#0ea5e9', borderGlow: '#00f3ff',
                 hudAccent: 'text-cyan-400', blockBody: '#1e1b2e', blockStroke: '#f43f5e',
@@ -874,7 +1057,7 @@
             },
             {
                 id: 'beach', name: 'Playa Paradisíaca', desc: 'Sol brillante, mar y sombrillas', unlockLevel: 2,
-                bossName: '⚠️ SOL DE FUEGO',
+                bossName: '⚠️ CANGREJO GIGANTE',
                 skyTop: '#0284c7', skyMid: '#38bdf8', skyBot: '#bae6fd',
                 borderBg: '#f59e0b', borderLine: '#fde047', borderGlow: '#fef08a',
                 hudAccent: 'text-amber-300', blockBody: '#78350f', blockStroke: '#ef4444',
@@ -882,7 +1065,7 @@
             },
             {
                 id: 'stadium', name: 'Estadio Deportivo', desc: 'Focos nocturnos, césped y vallas', unlockLevel: 4,
-                bossName: '⚠️ DRON ÁRBITRO XL',
+                bossName: '⚠️ PORTERO MECÁNICO',
                 skyTop: '#064e3b', skyMid: '#047857', skyBot: '#065f46',
                 borderBg: '#14532d', borderLine: '#4ade80', borderGlow: '#86efac',
                 hudAccent: 'text-emerald-300', blockBody: '#991b1b', blockStroke: '#ffffff',
@@ -890,15 +1073,22 @@
             },
             {
                 id: 'space', name: 'Espacio Exterior', desc: 'Nebulosa profunda, asteroides y OVNIs', unlockLevel: 6,
-                bossName: '⚠️ NAVE NODRIZA',
+                bossName: '⚠️ NAVE NODRIZA ALIEN',
                 skyTop: '#090314', skyMid: '#1e1035', skyBot: '#090314',
                 borderBg: '#1e1b4b', borderLine: '#a855f7', borderGlow: '#d8b4fe',
                 hudAccent: 'text-purple-300', blockBody: '#334155', blockStroke: '#22d3ee',
                 droneBody: '#065f46', droneStroke: '#34d399', projColor: '#f43f5e'
+            },
+            {
+                id: 'christmas', name: 'Polo Norte / Navidad', desc: 'Aurora boreal, nieve y Santa Claus', unlockLevel: 1,
+                bossName: '🎅 JEFE SANTA CLAUS',
+                skyTop: '#061326', skyMid: '#0f294a', skyBot: '#1e3a5f',
+                borderBg: '#e0f2fe', borderLine: '#38bdf8', borderGlow: '#bae6fd',
+                hudAccent: 'text-rose-300', blockBody: '#991b1b', blockStroke: '#f8fafc',
+                droneBody: '#15803d', droneStroke: '#facc15', projColor: '#ef4444'
             }
         ];
 
-        // Los 8 Rangos Competitivos ordenados de menor a mayor
         const COMPETITIVE_RANKS = [
             { id: 'basura', name: 'Basura', minRp: 0, icon: '🗑️', colorClass: 'text-stone-400', aiSkill: 0.56 },
             { id: 'bronce', name: 'Bronce', minRp: 100, icon: '🥉', colorClass: 'text-amber-600', aiSkill: 0.65 },
@@ -923,9 +1113,6 @@
             return { current, next, index: currentIdx };
         }
 
-        /**
-         * Renderizado de la pelota según su Skin
-         */
         function renderBallSkin(ctx, skinId, x, y, radius, angle = 0, pulsePhase = 0) {
             ctx.save();
             ctx.translate(x, y);
@@ -936,45 +1123,25 @@
                 gradient.addColorStop(0, 'rgba(255, 255, 255, 0.95)');
                 gradient.addColorStop(0.4, 'rgba(0, 243, 255, 0.75)');
                 gradient.addColorStop(1, 'rgba(0, 119, 255, 0)');
-
-                ctx.beginPath();
-                ctx.arc(0, 0, glowRadius, 0, Math.PI * 2);
-                ctx.fillStyle = gradient;
-                ctx.fill();
-
-                ctx.beginPath();
-                ctx.arc(0, 0, radius, 0, Math.PI * 2);
-                ctx.fillStyle = '#ffffff';
-                ctx.shadowColor = '#00f3ff';
-                ctx.shadowBlur = 14;
-                ctx.fill();
-                ctx.shadowBlur = 0;
+                ctx.beginPath(); ctx.arc(0, 0, glowRadius, 0, Math.PI * 2); ctx.fillStyle = gradient; ctx.fill();
+                ctx.beginPath(); ctx.arc(0, 0, radius, 0, Math.PI * 2); ctx.fillStyle = '#ffffff';
+                ctx.shadowColor = '#00f3ff'; ctx.shadowBlur = 14; ctx.fill(); ctx.shadowBlur = 0;
             } else {
                 ctx.rotate(angle);
-                ctx.beginPath();
-                ctx.arc(0, 0, radius, 0, Math.PI * 2);
-                ctx.clip();
+                ctx.beginPath(); ctx.arc(0, 0, radius, 0, Math.PI * 2); ctx.clip();
 
                 if (skinId === 'football') {
-                    ctx.fillStyle = '#f8fafc';
-                    ctx.fillRect(-radius, -radius, radius * 2, radius * 2);
-                    ctx.fillStyle = '#0f172a';
-                    ctx.strokeStyle = '#334155';
-                    ctx.lineWidth = Math.max(1.2, radius * 0.08);
-
+                    ctx.fillStyle = '#f8fafc'; ctx.fillRect(-radius, -radius, radius * 2, radius * 2);
+                    ctx.fillStyle = '#0f172a'; ctx.strokeStyle = '#334155'; ctx.lineWidth = Math.max(1.2, radius * 0.08);
                     const drawPolygon = (cx, cy, r, sides, rotOffset = 0) => {
                         ctx.beginPath();
                         for (let i = 0; i < sides; i++) {
                             const a = rotOffset + (i * Math.PI * 2) / sides;
-                            const px = cx + Math.cos(a) * r;
-                            const py = cy + Math.sin(a) * r;
-                            if (i === 0) ctx.moveTo(px, py);
-                            else ctx.lineTo(px, py);
+                            const px = cx + Math.cos(a) * r, py = cy + Math.sin(a) * r;
+                            if (i === 0) ctx.moveTo(px, py); else ctx.lineTo(px, py);
                         }
-                        ctx.closePath();
-                        ctx.fill();
+                        ctx.closePath(); ctx.fill();
                     };
-
                     drawPolygon(0, 0, radius * 0.42, 5, -Math.PI / 2);
                     for (let i = 0; i < 5; i++) {
                         const a = -Math.PI / 2 + (i * Math.PI * 2) / 5;
@@ -985,89 +1152,45 @@
                         ctx.stroke();
                     }
                 } else if (skinId === 'basketball') {
-                    ctx.fillStyle = '#ea580c';
-                    ctx.fillRect(-radius, -radius, radius * 2, radius * 2);
-                    ctx.strokeStyle = '#1c1917';
-                    ctx.lineWidth = Math.max(1.6, radius * 0.11);
-                    ctx.beginPath();
-                    ctx.moveTo(-radius, 0); ctx.lineTo(radius, 0);
-                    ctx.moveTo(0, -radius); ctx.lineTo(0, radius);
-                    ctx.stroke();
-                    ctx.beginPath();
-                    ctx.arc(-radius * 0.68, 0, radius * 0.62, -Math.PI * 0.42, Math.PI * 0.42);
-                    ctx.stroke();
-                    ctx.beginPath();
-                    ctx.arc(radius * 0.68, 0, radius * 0.62, Math.PI * 0.58, Math.PI * 1.42);
-                    ctx.stroke();
+                    ctx.fillStyle = '#ea580c'; ctx.fillRect(-radius, -radius, radius * 2, radius * 2);
+                    ctx.strokeStyle = '#1c1917'; ctx.lineWidth = Math.max(1.6, radius * 0.11);
+                    ctx.beginPath(); ctx.moveTo(-radius, 0); ctx.lineTo(radius, 0); ctx.moveTo(0, -radius); ctx.lineTo(0, radius); ctx.stroke();
+                    ctx.beginPath(); ctx.arc(-radius * 0.68, 0, radius * 0.62, -Math.PI * 0.42, Math.PI * 0.42); ctx.stroke();
+                    ctx.beginPath(); ctx.arc(radius * 0.68, 0, radius * 0.62, Math.PI * 0.58, Math.PI * 1.42); ctx.stroke();
                 } else if (skinId === 'beach') {
                     const colors = ['#ef4444', '#ffffff', '#3b82f6', '#ffffff', '#facc15', '#ffffff'];
                     for (let i = 0; i < 6; i++) {
-                        ctx.beginPath();
-                        ctx.moveTo(0, 0);
+                        ctx.beginPath(); ctx.moveTo(0, 0);
                         ctx.arc(0, 0, radius * 1.1, (i * Math.PI) / 3, ((i + 1) * Math.PI) / 3);
-                        ctx.closePath();
-                        ctx.fillStyle = colors[i];
-                        ctx.fill();
+                        ctx.closePath(); ctx.fillStyle = colors[i]; ctx.fill();
                     }
-                    ctx.beginPath();
-                    ctx.arc(0, 0, radius * 0.24, 0, Math.PI * 2);
-                    ctx.fillStyle = '#f97316';
-                    ctx.fill();
-                    ctx.lineWidth = 1.5;
-                    ctx.strokeStyle = '#ffffff';
-                    ctx.stroke();
+                    ctx.beginPath(); ctx.arc(0, 0, radius * 0.24, 0, Math.PI * 2); ctx.fillStyle = '#f97316'; ctx.fill();
+                    ctx.lineWidth = 1.5; ctx.strokeStyle = '#ffffff'; ctx.stroke();
                 } else if (skinId === 'tennis') {
-                    ctx.fillStyle = '#bef264';
-                    ctx.fillRect(-radius, -radius, radius * 2, radius * 2);
-                    ctx.strokeStyle = '#ffffff';
-                    ctx.lineWidth = Math.max(1.8, radius * 0.13);
+                    ctx.fillStyle = '#bef264'; ctx.fillRect(-radius, -radius, radius * 2, radius * 2);
+                    ctx.strokeStyle = '#ffffff'; ctx.lineWidth = Math.max(1.8, radius * 0.13);
+                    ctx.beginPath(); ctx.arc(-radius * 0.72, 0, radius * 0.68, -Math.PI * 0.45, Math.PI * 0.45); ctx.stroke();
+                    ctx.beginPath(); ctx.arc(radius * 0.72, 0, radius * 0.68, Math.PI * 0.55, Math.PI * 1.45); ctx.stroke();
+                } else if (skinId === 'goldstar') {
+                    ctx.fillStyle = '#0f172a'; ctx.fillRect(-radius, -radius, radius * 2, radius * 2);
+                    ctx.fillStyle = '#facc15';
                     ctx.beginPath();
-                    ctx.arc(-radius * 0.72, 0, radius * 0.68, -Math.PI * 0.45, Math.PI * 0.45);
-                    ctx.stroke();
-                    ctx.beginPath();
-                    ctx.arc(radius * 0.72, 0, radius * 0.68, Math.PI * 0.55, Math.PI * 1.45);
-                    ctx.stroke();
-                } else if (skinId === 'eightball') {
-                    ctx.fillStyle = '#090d16';
-                    ctx.fillRect(-radius, -radius, radius * 2, radius * 2);
-                    ctx.beginPath();
-                    ctx.arc(0, 0, radius * 0.52, 0, Math.PI * 2);
-                    ctx.fillStyle = '#ffffff';
-                    ctx.fill();
-                    ctx.fillStyle = '#090d16';
-                    ctx.font = `900 ${Math.round(radius * 0.68)}px Inter, sans-serif`;
-                    ctx.textAlign = 'center';
-                    ctx.textBaseline = 'middle';
-                    ctx.fillText('8', 0, radius * 0.04);
-                } else if (skinId === 'pokeball') {
-                    ctx.fillStyle = '#ef4444';
-                    ctx.fillRect(-radius, -radius, radius * 2, radius);
-                    ctx.fillStyle = '#f8fafc';
-                    ctx.fillRect(-radius, 0, radius * 2, radius);
-                    ctx.fillStyle = '#0f172a';
-                    ctx.fillRect(-radius, -radius * 0.14, radius * 2, radius * 0.28);
-                    ctx.beginPath();
-                    ctx.arc(0, 0, radius * 0.34, 0, Math.PI * 2);
-                    ctx.fillStyle = '#0f172a';
-                    ctx.fill();
-                    ctx.beginPath();
-                    ctx.arc(0, 0, radius * 0.2, 0, Math.PI * 2);
-                    ctx.fillStyle = '#ffffff';
-                    ctx.fill();
+                    for (let i = 0; i < 10; i++) {
+                        const r = i % 2 === 0 ? radius * 0.85 : radius * 0.38;
+                        const a = -Math.PI / 2 + (i * Math.PI) / 5;
+                        const px = Math.cos(a) * r, py = Math.sin(a) * r;
+                        if (i === 0) ctx.moveTo(px, py); else ctx.lineTo(px, py);
+                    }
+                    ctx.closePath(); ctx.fill();
                 } else if (skinId === 'christmas') {
-                    // Esfera navideña roja y verde con banda dorada y estrellas
-                    ctx.fillStyle = '#dc2626';
-                    ctx.fillRect(-radius, -radius, radius * 2, radius * 2);
-                    ctx.fillStyle = '#15803d';
-                    ctx.fillRect(-radius, -radius * 0.32, radius * 2, radius * 0.64);
+                    ctx.fillStyle = '#dc2626'; ctx.fillRect(-radius, -radius, radius * 2, radius * 2);
+                    ctx.fillStyle = '#15803d'; ctx.fillRect(-radius, -radius * 0.32, radius * 2, radius * 0.64);
                     ctx.fillStyle = '#facc15';
                     ctx.fillRect(-radius, -radius * 0.38, radius * 2, radius * 0.08);
                     ctx.fillRect(-radius, radius * 0.30, radius * 2, radius * 0.08);
                     ctx.fillStyle = '#fef08a';
                     for (let sx = -radius * 0.55; sx <= radius * 0.55; sx += radius * 0.55) {
-                        ctx.beginPath();
-                        ctx.arc(sx, 0, radius * 0.12, 0, Math.PI * 2);
-                        ctx.fill();
+                        ctx.beginPath(); ctx.arc(sx, 0, radius * 0.12, 0, Math.PI * 2); ctx.fill();
                     }
                 }
 
@@ -1075,21 +1198,12 @@
                 shadeGrad.addColorStop(0, 'rgba(255,255,255,0.35)');
                 shadeGrad.addColorStop(0.65, 'rgba(0,0,0,0)');
                 shadeGrad.addColorStop(1, 'rgba(0,0,0,0.45)');
-                ctx.fillStyle = shadeGrad;
-                ctx.fillRect(-radius, -radius, radius * 2, radius * 2);
-
-                ctx.beginPath();
-                ctx.arc(0, 0, radius, 0, Math.PI * 2);
-                ctx.lineWidth = 1.5;
-                ctx.strokeStyle = 'rgba(255,255,255,0.35)';
-                ctx.stroke();
+                ctx.fillStyle = shadeGrad; ctx.fillRect(-radius, -radius, radius * 2, radius * 2);
+                ctx.beginPath(); ctx.arc(0, 0, radius, 0, Math.PI * 2); ctx.lineWidth = 1.5; ctx.strokeStyle = 'rgba(255,255,255,0.35)'; ctx.stroke();
             }
             ctx.restore();
         }
 
-        /**
-         * Renderizado de la Estela (Trail) equipada
-         */
         function renderTrailEffect(ctx, trailPoints, radius, trailId, skinTrailColor, timePhase = 0) {
             if (!trailPoints || trailPoints.length < 2) return;
             ctx.save();
@@ -1097,21 +1211,15 @@
             if (trailId === 'classic') {
                 for (let i = 0; i < trailPoints.length - 1; i++) {
                     const ratio = 1 - i / trailPoints.length;
-                    ctx.beginPath();
-                    ctx.moveTo(trailPoints[i].x, trailPoints[i].y);
-                    ctx.lineTo(trailPoints[i + 1].x, trailPoints[i + 1].y);
-                    ctx.strokeStyle = `${skinTrailColor}${ratio * 0.42})`;
-                    ctx.lineWidth = radius * 1.45 * ratio;
-                    ctx.lineCap = 'round';
-                    ctx.stroke();
+                    ctx.beginPath(); ctx.moveTo(trailPoints[i].x, trailPoints[i].y); ctx.lineTo(trailPoints[i + 1].x, trailPoints[i + 1].y);
+                    ctx.strokeStyle = `${skinTrailColor}${ratio * 0.42})`; ctx.lineWidth = radius * 1.45 * ratio; ctx.lineCap = 'round'; ctx.stroke();
                 }
             } else if (trailId === 'fire') {
                 for (let i = 0; i < trailPoints.length; i++) {
                     const ratio = 1 - i / trailPoints.length;
                     const p = trailPoints[i];
                     const jitterY = Math.sin(timePhase * 12 + i) * 3 * (1 - ratio);
-                    ctx.beginPath();
-                    ctx.arc(p.x, p.y + jitterY, radius * 0.95 * ratio, 0, Math.PI * 2);
+                    ctx.beginPath(); ctx.arc(p.x, p.y + jitterY, radius * 0.95 * ratio, 0, Math.PI * 2);
                     if (ratio > 0.65) ctx.fillStyle = `rgba(254, 240, 138, ${ratio * 0.8})`;
                     else if (ratio > 0.35) ctx.fillStyle = `rgba(249, 115, 22, ${ratio * 0.7})`;
                     else ctx.fillStyle = `rgba(239, 68, 68, ${ratio * 0.5})`;
@@ -1120,66 +1228,44 @@
             } else if (trailId === 'gold') {
                 for (let i = 0; i < trailPoints.length - 1; i++) {
                     const ratio = 1 - i / trailPoints.length;
-                    ctx.beginPath();
-                    ctx.moveTo(trailPoints[i].x, trailPoints[i].y);
-                    ctx.lineTo(trailPoints[i + 1].x, trailPoints[i + 1].y);
-                    ctx.strokeStyle = `rgba(250, 204, 21, ${ratio * 0.85})`;
-                    ctx.shadowColor = '#f59e0b';
-                    ctx.shadowBlur = 8;
-                    ctx.lineWidth = radius * 1.4 * ratio;
-                    ctx.lineCap = 'round';
-                    ctx.stroke();
+                    ctx.beginPath(); ctx.moveTo(trailPoints[i].x, trailPoints[i].y); ctx.lineTo(trailPoints[i + 1].x, trailPoints[i + 1].y);
+                    ctx.strokeStyle = `rgba(250, 204, 21, ${ratio * 0.85})`; ctx.shadowColor = '#f59e0b'; ctx.shadowBlur = 8;
+                    ctx.lineWidth = radius * 1.4 * ratio; ctx.lineCap = 'round'; ctx.stroke();
                 }
             } else if (trailId === 'snow') {
-                ctx.textAlign = 'center';
-                ctx.textBaseline = 'middle';
+                ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
                 for (let i = 1; i < trailPoints.length; i += 2) {
                     const ratio = 1 - i / trailPoints.length;
                     const p = trailPoints[i];
                     const drift = Math.sin(timePhase * 5 + i) * 5;
                     ctx.font = `bold ${Math.round(15 * ratio + 6)}px Inter, sans-serif`;
-                    ctx.fillStyle = `rgba(224, 242, 254, ${ratio})`;
-                    ctx.fillText('❄', p.x, p.y + drift);
+                    ctx.fillStyle = `rgba(224, 242, 254, ${ratio})`; ctx.fillText('❄', p.x, p.y + drift);
                 }
             } else if (trailId === 'rainbow') {
                 for (let i = 0; i < trailPoints.length - 1; i++) {
                     const ratio = 1 - i / trailPoints.length;
                     const hue = (i * 22 + timePhase * 180) % 360;
-                    ctx.beginPath();
-                    ctx.moveTo(trailPoints[i].x, trailPoints[i].y);
-                    ctx.lineTo(trailPoints[i + 1].x, trailPoints[i + 1].y);
-                    ctx.strokeStyle = `hsla(${hue}, 95%, 60%, ${ratio * 0.75})`;
-                    ctx.lineWidth = radius * 1.5 * ratio;
-                    ctx.lineCap = 'round';
-                    ctx.stroke();
+                    ctx.beginPath(); ctx.moveTo(trailPoints[i].x, trailPoints[i].y); ctx.lineTo(trailPoints[i + 1].x, trailPoints[i + 1].y);
+                    ctx.strokeStyle = `hsla(${hue}, 95%, 60%, ${ratio * 0.75})`; ctx.lineWidth = radius * 1.5 * ratio; ctx.lineCap = 'round'; ctx.stroke();
                 }
             } else if (trailId === 'electric') {
-                ctx.beginPath();
-                ctx.moveTo(trailPoints[0].x, trailPoints[0].y);
+                ctx.beginPath(); ctx.moveTo(trailPoints[0].x, trailPoints[0].y);
                 for (let i = 1; i < trailPoints.length; i++) {
                     const ratio = 1 - i / trailPoints.length;
                     const offset = (i % 2 === 0 ? 1 : -1) * 7 * ratio;
                     ctx.lineTo(trailPoints[i].x, trailPoints[i].y + offset);
                 }
-                ctx.strokeStyle = '#38bdf8';
-                ctx.shadowColor = '#00f3ff';
-                ctx.shadowBlur = 10;
-                ctx.lineWidth = 3;
-                ctx.stroke();
-                ctx.strokeStyle = '#ffffff';
-                ctx.lineWidth = 1.2;
-                ctx.stroke();
+                ctx.strokeStyle = '#38bdf8'; ctx.shadowColor = '#00f3ff'; ctx.shadowBlur = 10; ctx.lineWidth = 3; ctx.stroke();
+                ctx.strokeStyle = '#ffffff'; ctx.lineWidth = 1.2; ctx.stroke();
             } else if (trailId === 'music') {
                 const notes = ['♪', '♫', '♩', '♬'];
-                ctx.textAlign = 'center';
-                ctx.textBaseline = 'middle';
+                ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
                 for (let i = 1; i < trailPoints.length; i += 3) {
                     const ratio = 1 - i / trailPoints.length;
                     const p = trailPoints[i];
                     const floatY = Math.sin(timePhase * 6 + i) * 6;
                     ctx.font = `bold ${Math.round(16 * ratio + 6)}px Inter, sans-serif`;
-                    ctx.fillStyle = `rgba(232, 121, 249, ${ratio})`;
-                    ctx.fillText(notes[i % notes.length], p.x, p.y + floatY);
+                    ctx.fillStyle = `rgba(232, 121, 249, ${ratio})`; ctx.fillText(notes[i % notes.length], p.x, p.y + floatY);
                 }
             } else if (trailId === 'pixel') {
                 for (let i = 1; i < trailPoints.length; i += 2) {
@@ -1194,13 +1280,43 @@
         }
 
         // ==========================================
-        // 3. ESTADO GLOBAL Y PERSISTENCIA
+        // 3. REFERENCIAS DOM Y ESTADO DE SESIÓN / PROGRESO
         // ==========================================
         const canvas = document.getElementById('gameCanvas');
         const ctx = canvas.getContext('2d');
         const sound = new SoundEngine();
 
-        // Referencias DOM
+        const loadingScreen = document.getElementById('loadingScreen');
+        const loadingBgCanvas = document.getElementById('loadingBgCanvas');
+        const loadingBgCtx = loadingBgCanvas.getContext('2d');
+        const loadingBallCanvas = document.getElementById('loadingBallCanvas');
+        const loadingBallCtx = loadingBallCanvas.getContext('2d');
+        const loadingBarFill = document.getElementById('loadingBarFill');
+        const loadingStatusText = document.getElementById('loadingStatusText');
+        const loadingPercentText = document.getElementById('loadingPercentText');
+
+        const authScreen = document.getElementById('authScreen');
+        const authTabLogin = document.getElementById('authTabLogin');
+        const authTabRegister = document.getElementById('authTabRegister');
+        const authForm = document.getElementById('authForm');
+        const authEmailInput = document.getElementById('authEmailInput');
+        const authPasswordInput = document.getElementById('authPasswordInput');
+        const authErrorBox = document.getElementById('authErrorBox');
+        const authSubmitBtn = document.getElementById('authSubmitBtn');
+        const guestLoginBtn = document.getElementById('guestLoginBtn');
+
+        const chooseNameModal = document.getElementById('chooseNameModal');
+        const chooseNameForm = document.getElementById('chooseNameForm');
+        const playerNameInput = document.getElementById('playerNameInput');
+        const nameErrorText = document.getElementById('nameErrorText');
+
+        const profilePill = document.getElementById('profilePill');
+        const profileInitial = document.getElementById('profileInitial');
+        const profileNameDisplay = document.getElementById('profileNameDisplay');
+        const profileSaveIndicator = document.getElementById('profileSaveIndicator');
+        const editNameBtn = document.getElementById('editNameBtn');
+        const logoutBtn = document.getElementById('logoutBtn');
+
         const mainMenu = document.getElementById('mainMenu');
         const playBtn = document.getElementById('playBtn');
         const openCompBtn = document.getElementById('openCompBtn');
@@ -1257,6 +1373,7 @@
         const closeCompBtn = document.getElementById('closeCompBtn');
         const compLobbyView = document.getElementById('compLobbyView');
         const compSearchingView = document.getElementById('compSearchingView');
+        const compVsView = document.getElementById('compVsView');
         const compResultView = document.getElementById('compResultView');
         const compRankIcon = document.getElementById('compRankIcon');
         const compRankTitle = document.getElementById('compRankTitle');
@@ -1265,8 +1382,24 @@
         const compNextRankHint = document.getElementById('compNextRankHint');
         const ranksLadderList = document.getElementById('ranksLadderList');
         const findMatchBtn = document.getElementById('findMatchBtn');
-        const searchDivisionLabel = document.getElementById('searchDivisionLabel');
+        const playBotFallbackBtn = document.getElementById('playBotFallbackBtn');
+        const cancelMatchmakingBtn = document.getElementById('cancelMatchmakingBtn');
         const matchmakingStatusText = document.getElementById('matchmakingStatusText');
+        const matchmakingSubText = document.getElementById('matchmakingSubText');
+
+        const vsWorldLabel = document.getElementById('vsWorldLabel');
+        const vsMyBallCanvas = document.getElementById('vsMyBallCanvas');
+        const vsMyName = document.getElementById('vsMyName');
+        const vsMyRank = document.getElementById('vsMyRank');
+        const vsMyLevel = document.getElementById('vsMyLevel');
+        const vsMyXp = document.getElementById('vsMyXp');
+        const vsRivalBallCanvas = document.getElementById('vsRivalBallCanvas');
+        const vsRivalName = document.getElementById('vsRivalName');
+        const vsRivalRank = document.getElementById('vsRivalRank');
+        const vsRivalLevel = document.getElementById('vsRivalLevel');
+        const vsRivalXp = document.getElementById('vsRivalXp');
+        const vsCountdownNumber = document.getElementById('vsCountdownNumber');
+
         const compResultBanner = document.getElementById('compResultBanner');
         const compResultEmoji = document.getElementById('compResultEmoji');
         const compResultTitle = document.getElementById('compResultTitle');
@@ -1278,6 +1411,7 @@
         const compBackMenuBtn = document.getElementById('compBackMenuBtn');
 
         const raceHud = document.getElementById('raceHud');
+        const raceMyName = document.getElementById('raceMyName');
         const racePlayerPct = document.getElementById('racePlayerPct');
         const raceRivalName = document.getElementById('raceRivalName');
         const raceRivalPct = document.getElementById('raceRivalPct');
@@ -1327,29 +1461,49 @@
         const bannerTitle = document.getElementById('bannerTitle');
         const bannerSubtitle = document.getElementById('bannerSubtitle');
 
-        // Estado principal
-        let gameState = 'MENU'; // 'MENU' | 'PLAYING' | 'DYING'
-        let gameMode = 'ARCADE'; // 'ARCADE' | 'COMPETITIVE'
+        // Estado principal del juego
+        let gameState = 'LOADING'; // 'LOADING' | 'AUTH' | 'MENU' | 'PLAYING' | 'DYING'
+        let gameMode = 'ARCADE';   // 'ARCADE' | 'COMPETITIVE'
         let width = window.innerWidth;
         let height = window.innerHeight;
         let dpr = Math.min(window.devicePixelRatio || 1, 2);
 
-        // Progresión XP, Nivel, Monedas, Desbloqueos y Rango Competitivo
-        let playerXP = Math.max(0, parseInt(localStorage.getItem('neonPulseXP') || '0', 10) || 0);
-        let playerLevel = Math.max(1, parseInt(localStorage.getItem('neonPulseLevel') || '1', 10) || 1);
-        let playerCoins = Math.max(0, parseInt(localStorage.getItem('neonPulseCoins') || '0', 10) || 0);
-        let playerRP = Math.max(0, parseInt(localStorage.getItem('neonPulseRP') || '0', 10) || 0);
-
-        let unlockedSpecialSkins = JSON.parse(localStorage.getItem('neonPulseSpecialSkins') || '[]');
-        let unlockedSpecialTrails = JSON.parse(localStorage.getItem('neonPulseSpecialTrails') || '[]');
-        let worldRecords = JSON.parse(localStorage.getItem('neonPulseWorldRecords') || '{"neon":0,"beach":0,"stadium":0,"space":0}');
+        // Datos del perfil individual del jugador actual
+        let currentUser = null;
+        let currentUid = 'local_guest';
+        let playerName = '';
+        let playerXP = 0;
+        let playerLevel = 1;
+        let playerCoins = 0;
+        let playerRP = 0;
+        let bestScore = 0;
+        let lastScore = 0;
+        let unlockedSpecialSkins = [];
+        let unlockedSpecialTrails = [];
+        let worldRecords = { neon: 0, beach: 0, stadium: 0, space: 0, christmas: 0 };
+        let selectedSkinId = 'neon';
+        let selectedTrailId = 'classic';
+        let selectedWorldIndex = 0;
+        let browsingWorldIndex = 0;
+        let dailyState = { streak: 0, lastClaimDate: '' };
+        let adventClaimedDays = [];
+        let activeMissions = [];
 
         let sessionXpEarned = 0;
         let bannerTimeout = null;
         let activeCustomTab = 'SKINS';
+        let isRegisterMode = false;
 
         function getXpRequiredForNextLevel(lvl) {
             return 100 + (lvl - 1) * 80;
+        }
+
+        function getTotalAccumulatedXP() {
+            let total = playerXP;
+            for (let l = 1; l < playerLevel; l++) {
+                total += getXpRequiredForNextLevel(l);
+            }
+            return total;
         }
 
         function isSkinUnlocked(skin) {
@@ -1362,16 +1516,197 @@
             return playerLevel >= trail.unlockLevel;
         }
 
-        function saveAllProgress() {
-            localStorage.setItem('neonPulseXP', playerXP.toString());
-            localStorage.setItem('neonPulseLevel', playerLevel.toString());
-            localStorage.setItem('neonPulseCoins', playerCoins.toString());
-            localStorage.setItem('neonPulseRP', playerRP.toString());
-            localStorage.setItem('neonPulseSpecialSkins', JSON.stringify(unlockedSpecialSkins));
-            localStorage.setItem('neonPulseSpecialTrails', JSON.stringify(unlockedSpecialTrails));
-            localStorage.setItem('neonPulseWorldRecords', JSON.stringify(worldRecords));
+        // ==========================================
+        // 4. GUARDADO INDIVIDUAL POR JUGADOR (NUBE + RESPALDO POR UID)
+        // ==========================================
+        function getUserStorageKey(uid) {
+            return `super_balls_progress_${uid}`;
         }
 
+        function buildProfileSnapshot() {
+            return {
+                uid: currentUid,
+                playerName: playerName || '',
+                playerXP,
+                playerLevel,
+                playerCoins,
+                playerRP,
+                bestScore,
+                unlockedSpecialSkins,
+                unlockedSpecialTrails,
+                worldRecords,
+                selectedSkinId,
+                selectedTrailId,
+                selectedWorldIndex,
+                dailyState,
+                adventClaimedDays,
+                activeMissions,
+                updatedAt: Date.now()
+            };
+        }
+
+        function applyProfileSnapshot(data) {
+            playerName = data.playerName || '';
+            playerXP = Math.max(0, Number(data.playerXP) || 0);
+            playerLevel = Math.max(1, Number(data.playerLevel) || 1);
+            playerCoins = Math.max(0, Number(data.playerCoins) || 0);
+            playerRP = Math.max(0, Number(data.playerRP) || 0);
+            bestScore = Math.max(0, Number(data.bestScore) || 0);
+            unlockedSpecialSkins = Array.isArray(data.unlockedSpecialSkins) ? data.unlockedSpecialSkins : [];
+            unlockedSpecialTrails = Array.isArray(data.unlockedSpecialTrails) ? data.unlockedSpecialTrails : [];
+            worldRecords = Object.assign({ neon: 0, beach: 0, stadium: 0, space: 0, christmas: 0 }, data.worldRecords || {});
+            selectedSkinId = data.selectedSkinId || 'neon';
+            selectedTrailId = data.selectedTrailId || 'classic';
+            selectedWorldIndex = Math.max(0, Math.min(WORLDS.length - 1, Number(data.selectedWorldIndex) || 0));
+            if (playerLevel < WORLDS[selectedWorldIndex].unlockLevel) selectedWorldIndex = 0;
+            browsingWorldIndex = selectedWorldIndex;
+            dailyState = data.dailyState || { streak: 0, lastClaimDate: '' };
+            adventClaimedDays = Array.isArray(data.adventClaimedDays) ? data.adventClaimedDays : [];
+            activeMissions = Array.isArray(data.activeMissions) && data.activeMissions.length >= 3
+                ? data.activeMissions
+                : createInitialMissions();
+
+            const sk = SKINS.find(s => s.id === selectedSkinId);
+            if (!sk || !isSkinUnlocked(sk)) selectedSkinId = 'neon';
+            const tr = TRAILS.find(t => t.id === selectedTrailId);
+            if (!tr || !isTrailUnlocked(tr)) selectedTrailId = 'classic';
+        }
+
+        let saveDebounceTimer = null;
+        function saveAllProgress() {
+            const snapshot = buildProfileSnapshot();
+            try {
+                localStorage.setItem(getUserStorageKey(currentUid), JSON.stringify(snapshot));
+            } catch (e) { /* Ignorar si cuota llena */ }
+
+            profileSaveIndicator.textContent = 'Guardando...';
+            profileSaveIndicator.className = 'text-amber-300 font-semibold';
+
+            if (saveDebounceTimer) clearTimeout(saveDebounceTimer);
+            saveDebounceTimer = setTimeout(async () => {
+                if (firebaseReady && db && currentUser) {
+                    try {
+                        const profileRef = doc(db, 'artifacts', appId, 'users', currentUid, 'profile', 'data');
+                        await setDoc(profileRef, snapshot, { merge: true });
+                    } catch (err) {
+                        console.warn('Guardado local realizado (nube en espera):', err);
+                    }
+                }
+                profileSaveIndicator.textContent = '✓ Guardado';
+                profileSaveIndicator.className = 'text-emerald-400 font-semibold';
+            }, 350);
+        }
+
+        async function loadUserProfileAndEnter(user) {
+            currentUser = user;
+            currentUid = user ? user.uid : 'local_guest';
+
+            let loadedData = null;
+
+            // 1. Intentar cargar desde Firestore (nube personal del jugador)
+            if (firebaseReady && db && user) {
+                try {
+                    const profileRef = doc(db, 'artifacts', appId, 'users', currentUid, 'profile', 'data');
+                    const snap = await getDoc(profileRef);
+                    if (snap.exists()) {
+                        loadedData = snap.data();
+                    }
+                } catch (err) {
+                    console.warn('Error leyendo perfil de nube, usando respaldo local:', err);
+                }
+            }
+
+            // 2. Respaldo local aislado por UID
+            if (!loadedData) {
+                try {
+                    const rawLocal = localStorage.getItem(getUserStorageKey(currentUid));
+                    if (rawLocal) loadedData = JSON.parse(rawLocal);
+                } catch (e) { /* Sin datos previos */ }
+            }
+
+            if (loadedData) {
+                applyProfileSnapshot(loadedData);
+            } else {
+                playerName = '';
+                playerXP = 0;
+                playerLevel = 1;
+                playerCoins = 0;
+                playerRP = 0;
+                bestScore = 0;
+                lastScore = 0;
+                unlockedSpecialSkins = [];
+                unlockedSpecialTrails = [];
+                worldRecords = { neon: 0, beach: 0, stadium: 0, space: 0, christmas: 0 };
+                selectedSkinId = 'neon';
+                selectedTrailId = 'classic';
+                selectedWorldIndex = 0;
+                browsingWorldIndex = 0;
+                dailyState = { streak: 0, lastClaimDate: '' };
+                adventClaimedDays = [];
+                activeMissions = createInitialMissions();
+            }
+
+            if (!playerName || playerName.trim().length < 3) {
+                gameState = 'MENU';
+                authScreen.classList.add('hidden');
+                playerNameInput.value = '';
+                nameErrorText.classList.add('hidden');
+                showScreen('CHOOSE_NAME');
+                setTimeout(() => playerNameInput.focus(), 100);
+            } else {
+                enterMainMenu();
+            }
+        }
+
+        // Controlador exclusivo de pantallas para evitar superposición de menús y modales
+        function showScreen(screenName) {
+            const allModals = [skinsModal, missionsModal, chestModal, dailyModal, adventModal, compModal, chooseNameModal];
+            allModals.forEach(m => m.classList.add('hidden'));
+
+            if (screenName === 'MENU') {
+                mainMenu.classList.remove('hidden', 'opacity-0', 'pointer-events-none');
+                profilePill.classList.remove('hidden');
+                xpWidget.classList.remove('hidden', 'opacity-80', 'scale-95');
+            } else {
+                mainMenu.classList.add('hidden', 'opacity-0', 'pointer-events-none');
+                if (screenName === 'SKINS') skinsModal.classList.remove('hidden');
+                else if (screenName === 'MISSIONS') missionsModal.classList.remove('hidden');
+                else if (screenName === 'CHEST') chestModal.classList.remove('hidden');
+                else if (screenName === 'DAILY') dailyModal.classList.remove('hidden');
+                else if (screenName === 'ADVENT') adventModal.classList.remove('hidden');
+                else if (screenName === 'COMP') compModal.classList.remove('hidden');
+                else if (screenName === 'CHOOSE_NAME') chooseNameModal.classList.remove('hidden');
+            }
+        }
+
+        function enterMainMenu() {
+            gameState = 'MENU';
+            authScreen.classList.add('hidden');
+            showScreen('MENU');
+
+            profileNameDisplay.textContent = playerName;
+            profileInitial.textContent = (playerName.charAt(0) || 'P').toUpperCase();
+            raceMyName.textContent = playerName;
+
+            saveAllProgress();
+            refreshAllUI();
+        }
+
+        function refreshAllUI() {
+            bestScoreDisplay.textContent = bestScore;
+            updateXpUI();
+            updateCoinsUI();
+            updateMissionsNotification();
+            updateDailyUI();
+            updateAdventButtonStatus();
+            updateCompetitiveUI();
+            updateWorldUI();
+            buildCustomizationGrid();
+        }
+
+        // ==========================================
+        // 5. SISTEMA DE PROGRESIÓN (XP, NIVEL Y MONEDAS)
+        // ==========================================
         function updateCoinsUI() {
             coinCounterDisplay.textContent = playerCoins;
             if (playerCoins >= 50) chestReadyBadge.classList.remove('hidden');
@@ -1470,23 +1805,17 @@
         }
 
         // ==========================================
-        // 4. RECOMPENSAS DIARIAS (7 DÍAS) Y ADVIENTO (1-24 DIC)
+        // 6. RECOMPENSAS DIARIAS (7 DÍAS) Y CALENDARIO DE ADVIENTO (1-24 DIC)
         // ==========================================
         function getTodayDateKey() {
             const now = new Date();
-            const y = now.getFullYear();
-            const m = String(now.getMonth() + 1).padStart(2, '0');
-            const d = String(now.getDate()).padStart(2, '0');
-            return `${y}-${m}-${d}`;
+            return `${now.getFullYear()}-${String(now.getMonth() + 1).padStart(2, '0')}-${String(now.getDate()).padStart(2, '0')}`;
         }
 
         function getYesterdayDateKey() {
             const yest = new Date();
             yest.setDate(yest.getDate() - 1);
-            const y = yest.getFullYear();
-            const m = String(yest.getMonth() + 1).padStart(2, '0');
-            const d = String(yest.getDate()).padStart(2, '0');
-            return `${y}-${m}-${d}`;
+            return `${yest.getFullYear()}-${String(yest.getMonth() + 1).padStart(2, '0')}-${String(yest.getDate()).padStart(2, '0')}`;
         }
 
         const DAILY_REWARDS = [
@@ -1498,8 +1827,6 @@
             { day: 6, icon: '⚡', label: '280 XP', coins: 0, xp: 280 },
             { day: 7, icon: '👑', label: 'Estela Dorada + 100 $', coins: 100, xp: 200, trailId: 'gold' }
         ];
-
-        let dailyState = JSON.parse(localStorage.getItem('neonPulseDailyState') || '{"streak":0,"lastClaimDate":""}');
 
         function canClaimDailyToday() {
             return dailyState.lastClaimDate !== getTodayDateKey();
@@ -1556,14 +1883,11 @@
             }
             const today = getTodayDateKey();
             const yesterday = getYesterdayDateKey();
-            if (dailyState.lastClaimDate !== yesterday) {
-                dailyState.streak = 0;
-            }
+            if (dailyState.lastClaimDate !== yesterday) dailyState.streak = 0;
 
             const reward = DAILY_REWARDS[dailyState.streak % 7];
             dailyState.streak += 1;
             dailyState.lastClaimDate = today;
-            localStorage.setItem('neonPulseDailyState', JSON.stringify(dailyState));
 
             sound.playLevelUp();
             if (reward.coins) addCoins(reward.coins);
@@ -1571,28 +1895,21 @@
             if (reward.trailId && !unlockedSpecialTrails.includes(reward.trailId)) {
                 unlockedSpecialTrails.push(reward.trailId);
                 selectedTrailId = reward.trailId;
-                localStorage.setItem('neonPulseTrail', selectedTrailId);
-                saveAllProgress();
                 buildCustomizationGrid();
             }
-
+            saveAllProgress();
             showBanner(`¡DÍA ${reward.day} RECLAMADO!`, reward.label, 'gold');
             updateDailyUI();
         }
 
-        // Calendario de Adviento (1 al 24 de diciembre)
-        let adventClaimedDays = JSON.parse(localStorage.getItem('neonPulseAdventClaimed') || '[]');
-
         function getAdventStatus() {
             const now = new Date();
-            const month = now.getMonth(); // 11 = Diciembre
+            const month = now.getMonth();
             const day = now.getDate();
 
             if (month === 11) {
                 return { unlocked: true, currentDecDay: Math.min(24, day), msUntilDec1: 0 };
             }
-
-            // Si estamos antes del 1 de diciembre (ej. noviembre), calcular tiempo hasta el 1 de dic de este año
             const targetDec1 = new Date(now.getFullYear(), 11, 1, 0, 0, 0);
             const diff = Math.max(0, targetDec1.getTime() - now.getTime());
             return { unlocked: false, currentDecDay: 0, msUntilDec1: diff };
@@ -1622,9 +1939,7 @@
                 const hours = Math.floor((totalSec % 86400) / 3600);
                 const mins = Math.floor((totalSec % 3600) / 60);
 
-                if (days > 0) adventCountdownText.textContent = `Abre en ${days}d ${hours}h`;
-                else adventCountdownText.textContent = `Abre en ${hours}h ${mins}m`;
-
+                adventCountdownText.textContent = days > 0 ? `Abre en ${days}d ${hours}h` : `Abre en ${hours}h ${mins}m`;
                 adventReadyDot.classList.add('hidden');
                 adventReadyBadge.classList.add('hidden');
             } else {
@@ -1677,7 +1992,6 @@
                         return;
                     }
                     adventClaimedDays.push(d);
-                    localStorage.setItem('neonPulseAdventClaimed', JSON.stringify(adventClaimedDays));
 
                     sound.playLevelUp();
                     if (rew.coins) addCoins(rew.coins);
@@ -1685,12 +1999,10 @@
                     if (rew.trailId && !unlockedSpecialTrails.includes(rew.trailId)) {
                         unlockedSpecialTrails.push(rew.trailId);
                         selectedTrailId = rew.trailId;
-                        localStorage.setItem('neonPulseTrail', selectedTrailId);
                     }
                     if (rew.skinId && !unlockedSpecialSkins.includes(rew.skinId)) {
                         unlockedSpecialSkins.push(rew.skinId);
                         selectedSkinId = rew.skinId;
-                        localStorage.setItem('neonPulseSkin', selectedSkinId);
                     }
                     saveAllProgress();
                     buildCustomizationGrid();
@@ -1704,7 +2016,7 @@
         }
 
         // ==========================================
-        // 5. SISTEMA DE MISIONES / RETOS DINÁMICOS
+        // 7. SISTEMA DE MISIONES / RETOS DINÁMICOS
         // ==========================================
         const MISSION_TEMPLATES = [
             { type: 'SCORE_TOTAL', desc: 'Supera {target} obstáculos en total', targets: [15, 30, 50], xp: 120, coins: 25 },
@@ -1732,18 +2044,12 @@
             };
         }
 
-        let activeMissions = JSON.parse(localStorage.getItem('neonPulseMissions') || 'null');
-        if (!Array.isArray(activeMissions) || activeMissions.length < 3) {
-            activeMissions = [];
+        function createInitialMissions() {
+            const list = [];
             for (let i = 0; i < 3; i++) {
-                activeMissions.push(generateSingleMission(activeMissions.map(m => m.type + (m.worldId || ''))));
+                list.push(generateSingleMission(list.map(m => m.type + (m.worldId || ''))));
             }
-            localStorage.setItem('neonPulseMissions', JSON.stringify(activeMissions));
-        }
-
-        function saveMissions() {
-            localStorage.setItem('neonPulseMissions', JSON.stringify(activeMissions));
-            updateMissionsNotification();
+            return list;
         }
 
         function updateMissionsNotification() {
@@ -1763,7 +2069,8 @@
                     }
                 }
             });
-            saveMissions();
+            saveAllProgress();
+            updateMissionsNotification();
             if (anyNewlyCompleted && gameState === 'PLAYING') {
                 showFloatingXp('¡Misión lista!', 'text-amber-300');
             }
@@ -1805,7 +2112,8 @@
                         showBanner('¡MISIÓN COMPLETADA!', `+${m.xpReward} XP y +${m.coinReward} Monedas`, 'boss');
                         const existing = activeMissions.map(item => item.type + (item.worldId || ''));
                         activeMissions[index] = generateSingleMission(existing);
-                        saveMissions();
+                        saveAllProgress();
+                        updateMissionsNotification();
                         renderMissionsModal();
                     });
                     card.appendChild(claimBtn);
@@ -1816,21 +2124,31 @@
         }
 
         // ==========================================
-        // 6. MODO COMPETITIVO 1v1 (CARRERA A LA META)
+        // 8. MODO COMPETITIVO ONLINE 1v1 (EMPAREJANDO + MINI-MENÚ VS + CARRERA EN VIVO)
         // ==========================================
         const RIVAL_NAMES = ['ShadowPulse', 'NeoStriker', 'TurboBall', 'Vortex_99', 'CyberJump', 'NovaRunner', 'KairoX', 'BlitzBot', 'ApexOrb', 'ZeroGravity'];
-        let matchmakingTimer = null;
+        let queueUnsubscribe = null;
+        let matchUnsubscribe = null;
+        let queueEntryId = null;
+        let activeMatchId = null;
+        let isOnlineP2P = false;
+        let fallbackBotTimer = null;
+        let vsCountdownInterval = null;
+        let lastSyncTimestamp = 0;
 
         const compRace = {
             active: false,
-            goalDistance: 4200,
+            goalDistance: 4400,
             playerDistance: 0,
             rivalDistance: 0,
             rivalY: 0,
-            rivalVy: 0,
+            rivalTargetY: 0,
             rivalRotation: 0,
             rivalTrail: [],
             rivalName: 'Rival',
+            rivalLevel: 1,
+            rivalTotalXP: 0,
+            rivalRP: 0,
             rivalSkinId: 'football',
             rivalTrailId: 'fire',
             rivalSkill: 0.7,
@@ -1841,18 +2159,15 @@
         function updateCompetitiveUI() {
             const { current, next } = getRankInfo(playerRP);
 
-            // Actualizar píldora del menú
             menuRankIcon.textContent = current.icon;
             menuRankName.textContent = current.name.toUpperCase();
             menuRankName.className = `font-arcade font-bold ${current.colorClass}`;
             menuRankRp.textContent = `${playerRP} RP`;
 
-            // Actualizar modal competitivo
             compRankIcon.textContent = current.icon;
             compRankTitle.textContent = current.name.toUpperCase();
             compRankTitle.className = `font-arcade text-2xl sm:text-3xl font-black uppercase ${current.colorClass}`;
             compRpText.textContent = `${playerRP} RP`;
-            searchDivisionLabel.textContent = current.name;
 
             if (next) {
                 const spanRp = next.minRp - current.minRp;
@@ -1865,7 +2180,6 @@
                 compNextRankHint.textContent = '¡Has alcanzado el rango máximo SBL!';
             }
 
-            // Escalera de los 8 rangos
             ranksLadderList.innerHTML = '';
             COMPETITIVE_RANKS.forEach(r => {
                 const isCurrent = r.id === current.id;
@@ -1884,49 +2198,260 @@
             });
         }
 
+        function cleanupMatchmakingListeners() {
+            if (queueUnsubscribe) { queueUnsubscribe(); queueUnsubscribe = null; }
+            if (matchUnsubscribe) { matchUnsubscribe(); matchUnsubscribe = null; }
+            if (fallbackBotTimer) { clearTimeout(fallbackBotTimer); fallbackBotTimer = null; }
+            if (vsCountdownInterval) { clearInterval(vsCountdownInterval); vsCountdownInterval = null; }
+            if (queueEntryId && firebaseReady && db) {
+                const qRef = doc(db, 'artifacts', appId, 'public', 'data', 'matchmaking_queue', queueEntryId);
+                deleteDoc(qRef).catch(() => {});
+                queueEntryId = null;
+            }
+        }
+
         function openCompetitiveLobby() {
+            cleanupMatchmakingListeners();
             updateCompetitiveUI();
             compLobbyView.classList.remove('hidden');
             compSearchingView.classList.add('hidden');
+            compVsView.classList.add('hidden');
             compResultView.classList.add('hidden');
-            compModal.classList.remove('hidden');
+            showScreen('COMP');
         }
 
-        function startMatchmaking() {
+        async function startOnlineMatchmaking() {
             sound.playSelect();
+            cleanupMatchmakingListeners();
+
             compLobbyView.classList.add('hidden');
+            compVsView.classList.add('hidden');
             compResultView.classList.add('hidden');
             compSearchingView.classList.remove('hidden');
-            matchmakingStatusText.textContent = 'Buscando oponente...';
+            playBotFallbackBtn.classList.add('hidden');
+            matchmakingStatusText.textContent = 'EMPAREJANDO...';
+            matchmakingSubText.textContent = 'Buscando otro jugador conectado en sala online...';
 
-            if (matchmakingTimer) clearTimeout(matchmakingTimer);
-            matchmakingTimer = setTimeout(() => {
-                const { current } = getRankInfo(playerRP);
-                const randomWorldIdx = Math.floor(Math.random() * WORLDS.length);
-                const randomSkin = SKINS[Math.floor(Math.random() * SKINS.length)].id;
-                const randomTrail = TRAILS[Math.floor(Math.random() * TRAILS.length)].id;
-                const randomName = RIVAL_NAMES[Math.floor(Math.random() * RIVAL_NAMES.length)];
+            // Mostrar botón de rival rápido tras 6 segundos si no hay otro jugador humano en cola
+            fallbackBotTimer = setTimeout(() => {
+                playBotFallbackBtn.classList.remove('hidden');
+                matchmakingSubText.textContent = 'Aún buscando jugadores reales... Puedes iniciar contra un rival rápido si quieres.';
+            }, 6000);
 
-                compRace.rivalName = randomName;
-                compRace.rivalSkinId = randomSkin;
-                compRace.rivalTrailId = randomTrail;
-                compRace.rivalSkill = current.aiSkill;
+            if (!firebaseReady || !db || !currentUser) {
+                setTimeout(() => startBotMatch(), 1500);
+                return;
+            }
 
-                matchmakingStatusText.textContent = `¡Rival encontrado: ${randomName}!`;
-                sound.playLevelUp();
+            try {
+                const queueCol = collection(db, 'artifacts', appId, 'public', 'data', 'matchmaking_queue');
+                const snap = await getDocs(queueCol);
+                const now = Date.now();
+                let foundOpponent = null;
 
-                setTimeout(() => {
-                    compModal.classList.add('hidden');
-                    startCompetitiveRace(randomWorldIdx);
-                }, 750);
-            }, 1300);
+                snap.forEach(docSnap => {
+                    const d = docSnap.data();
+                    if (!foundOpponent && d.status === 'WAITING' && d.uid !== currentUid && (now - (d.timestamp || 0)) < 35000) {
+                        foundOpponent = { id: docSnap.id, ...d };
+                    }
+                });
+
+                const myTotalXP = getTotalAccumulatedXP();
+
+                if (foundOpponent) {
+                    // ¡Otro jugador real estaba esperando! Crear sala de partida y unirnos
+                    const randomWorldIdx = Math.floor(Math.random() * WORLDS.length);
+                    const matchId = `match_${foundOpponent.uid}_${currentUid}_${now}`;
+                    const matchRef = doc(db, 'artifacts', appId, 'public', 'data', 'competitive_matches', matchId);
+
+                    const matchData = {
+                        worldIndex: randomWorldIdx,
+                        status: 'VS_INTRO',
+                        winnerUid: '',
+                        p1: {
+                            uid: foundOpponent.uid,
+                            name: foundOpponent.name,
+                            level: foundOpponent.level,
+                            totalXP: foundOpponent.totalXP,
+                            rp: foundOpponent.rp,
+                            skinId: foundOpponent.skinId,
+                            trailId: foundOpponent.trailId,
+                            distance: 0,
+                            yRatio: 0.5
+                        },
+                        p2: {
+                            uid: currentUid,
+                            name: playerName,
+                            level: playerLevel,
+                            totalXP: myTotalXP,
+                            rp: playerRP,
+                            skinId: selectedSkinId,
+                            trailId: selectedTrailId,
+                            distance: 0,
+                            yRatio: 0.5
+                        },
+                        createdAt: now
+                    };
+
+                    await setDoc(matchRef, matchData);
+                    const oppQueueRef = doc(db, 'artifacts', appId, 'public', 'data', 'matchmaking_queue', foundOpponent.id);
+                    await updateDoc(oppQueueRef, { status: 'MATCHED', matchId: matchId });
+
+                    joinOnlineMatchRoom(matchId, false);
+                } else {
+                    // Nadie esperando aún: registrarnos en la cola online y escuchar en tiempo real
+                    queueEntryId = `${currentUid}_${now}`;
+                    const myQueueRef = doc(db, 'artifacts', appId, 'public', 'data', 'matchmaking_queue', queueEntryId);
+                    await setDoc(myQueueRef, {
+                        uid: currentUid,
+                        name: playerName,
+                        level: playerLevel,
+                        totalXP: myTotalXP,
+                        rp: playerRP,
+                        skinId: selectedSkinId,
+                        trailId: selectedTrailId,
+                        status: 'WAITING',
+                        matchId: '',
+                        timestamp: now
+                    });
+
+                    queueUnsubscribe = onSnapshot(myQueueRef, (docSnap) => {
+                        if (!docSnap.exists()) return;
+                        const qData = docSnap.data();
+                        if (qData.status === 'MATCHED' && qData.matchId) {
+                            if (queueUnsubscribe) { queueUnsubscribe(); queueUnsubscribe = null; }
+                            deleteDoc(myQueueRef).catch(() => {});
+                            queueEntryId = null;
+                            joinOnlineMatchRoom(qData.matchId, true);
+                        }
+                    }, (err) => {
+                        console.warn('Error en cola online:', err);
+                    });
+                }
+            } catch (err) {
+                console.warn('Error en matchmaking online, iniciando respaldo:', err);
+                startBotMatch();
+            }
         }
 
-        function startCompetitiveRace(randomWorldIdx) {
+        function joinOnlineMatchRoom(matchId, amIPlayer1) {
+            if (fallbackBotTimer) { clearTimeout(fallbackBotTimer); fallbackBotTimer = null; }
+            activeMatchId = matchId;
+            isOnlineP2P = true;
+
+            const matchRef = doc(db, 'artifacts', appId, 'public', 'data', 'competitive_matches', matchId);
+            let vsShown = false;
+
+            matchUnsubscribe = onSnapshot(matchRef, (snap) => {
+                if (!snap.exists()) return;
+                const m = snap.data();
+                const rivalObj = amIPlayer1 ? m.p2 : m.p1;
+
+                if (!vsShown) {
+                    vsShown = true;
+                    compRace.rivalName = rivalObj.name;
+                    compRace.rivalLevel = rivalObj.level || 1;
+                    compRace.rivalTotalXP = rivalObj.totalXP || 0;
+                    compRace.rivalRP = rivalObj.rp || 0;
+                    compRace.rivalSkinId = rivalObj.skinId || 'neon';
+                    compRace.rivalTrailId = rivalObj.trailId || 'classic';
+
+                    showVsMiniMenu(m.worldIndex, () => {
+                        startCompetitiveRace(m.worldIndex, true, amIPlayer1);
+                    });
+                } else if (compRace.active) {
+                    // Sincronizar posición en tiempo real del rival online
+                    compRace.rivalDistance = rivalObj.distance || 0;
+                    compRace.rivalTargetY = (rivalObj.yRatio || 0.5) * height;
+
+                    if (m.winnerUid && m.winnerUid !== currentUid) {
+                        finishCompetitiveRace(false);
+                    }
+                }
+            }, (err) => {
+                console.warn('Error sincronizando partida:', err);
+            });
+        }
+
+        function startBotMatch() {
+            cleanupMatchmakingListeners();
+            isOnlineP2P = false;
+            activeMatchId = null;
+
+            const { current } = getRankInfo(playerRP);
+            const randomWorldIdx = Math.floor(Math.random() * WORLDS.length);
+            const randomSkin = SKINS[Math.floor(Math.random() * SKINS.length)].id;
+            const randomTrail = TRAILS[Math.floor(Math.random() * TRAILS.length)].id;
+            const randomName = RIVAL_NAMES[Math.floor(Math.random() * RIVAL_NAMES.length)];
+
+            compRace.rivalName = randomName;
+            compRace.rivalLevel = Math.max(1, playerLevel + (Math.random() > 0.5 ? 1 : 0));
+            compRace.rivalTotalXP = Math.max(40, getTotalAccumulatedXP() + Math.floor((Math.random() - 0.4) * 180));
+            compRace.rivalRP = Math.max(0, playerRP + Math.floor((Math.random() - 0.5) * 70));
+            compRace.rivalSkinId = randomSkin;
+            compRace.rivalTrailId = randomTrail;
+            compRace.rivalSkill = current.aiSkill;
+
+            showVsMiniMenu(randomWorldIdx, () => {
+                startCompetitiveRace(randomWorldIdx, false, true);
+            });
+        }
+
+        function showVsMiniMenu(worldIdx, onReadyCallback) {
+            sound.playLevelUp();
+            compSearchingView.classList.add('hidden');
+            compLobbyView.classList.add('hidden');
+            compResultView.classList.add('hidden');
+            compVsView.classList.remove('hidden');
+
+            const world = WORLDS[worldIdx] || WORLDS[0];
+            vsWorldLabel.textContent = `Mapa seleccionado: ${world.name}`;
+
+            // Datos propios en el mini-menú VS
+            const myRankObj = getRankInfo(playerRP).current;
+            vsMyName.textContent = playerName;
+            vsMyRank.textContent = `${myRankObj.icon} ${myRankObj.name} (${playerRP} RP)`;
+            vsMyLevel.textContent = `Nivel ${playerLevel}`;
+            vsMyXp.textContent = `${getTotalAccumulatedXP()} XP Total`;
+            const myCtx = vsMyBallCanvas.getContext('2d');
+            myCtx.clearRect(0, 0, 56, 56);
+            renderBallSkin(myCtx, selectedSkinId, 28, 28, 18, 0.2, 0.5);
+
+            // Datos del rival en el mini-menú VS
+            const rivalRankObj = getRankInfo(compRace.rivalRP).current;
+            vsRivalName.textContent = compRace.rivalName;
+            vsRivalRank.textContent = `${rivalRankObj.icon} ${rivalRankObj.name} (${compRace.rivalRP} RP)`;
+            vsRivalLevel.textContent = `Nivel ${compRace.rivalLevel}`;
+            vsRivalXp.textContent = `${compRace.rivalTotalXP} XP Total`;
+            const rivalCtx = vsRivalBallCanvas.getContext('2d');
+            rivalCtx.clearRect(0, 0, 56, 56);
+            renderBallSkin(rivalCtx, compRace.rivalSkinId, 28, 28, 18, -0.2, 0.5);
+
+            let count = 4;
+            vsCountdownNumber.textContent = count;
+            if (vsCountdownInterval) clearInterval(vsCountdownInterval);
+            vsCountdownInterval = setInterval(() => {
+                count--;
+                if (count > 0) {
+                    vsCountdownNumber.textContent = count;
+                    sound.playSelect();
+                } else {
+                    clearInterval(vsCountdownInterval);
+                    vsCountdownInterval = null;
+                    compModal.classList.add('hidden');
+                    onReadyCallback();
+                }
+            }, 900);
+        }
+
+        let amIPlayer1InOnline = true;
+        function startCompetitiveRace(randomWorldIdx, onlineMode = false, isP1 = true) {
             sound.init();
             gameMode = 'COMPETITIVE';
             gameState = 'PLAYING';
             selectedWorldIndex = randomWorldIdx;
+            isOnlineP2P = onlineMode;
+            amIPlayer1InOnline = isP1;
 
             score = 0;
             sessionXpEarned = 0;
@@ -1939,13 +2464,12 @@
             bossHud.classList.add('hidden');
             scoreContainer.classList.add('opacity-0');
 
-            // Configurar carrera a la meta
             compRace.active = true;
             compRace.goalDistance = 4400;
             compRace.playerDistance = 0;
             compRace.rivalDistance = 0;
             compRace.rivalY = height * 0.45;
-            compRace.rivalVy = 0;
+            compRace.rivalTargetY = height * 0.45;
             compRace.rivalRotation = 0;
             compRace.rivalTrail = [];
             compRace.rivalStunTimer = 0;
@@ -1953,6 +2477,7 @@
 
             const world = getCurrentWorld();
             raceWorldBadge.textContent = `🏁 ${world.name.toUpperCase()}`;
+            raceMyName.textContent = playerName;
             raceRivalName.textContent = compRace.rivalName;
             racePlayerPct.textContent = '0%';
             raceRivalPct.textContent = '0%';
@@ -1968,7 +2493,8 @@
             nextSpawnInterval = 1.25;
             coinSpawnTimer = 1.5;
 
-            mainMenu.classList.add('opacity-0', 'pointer-events-none');
+            showScreen('PLAYING');
+            profilePill.classList.add('hidden');
             xpWidget.classList.add('opacity-80', 'scale-95');
 
             player.reset();
@@ -1978,7 +2504,6 @@
         function updateCompetitiveRace(dt) {
             if (!compRace.active) return;
 
-            // Actualizar aturdimientos
             if (compRace.playerStunTimer > 0) {
                 compRace.playerStunTimer = Math.max(0, compRace.playerStunTimer - dt);
                 stunIndicator.classList.remove('hidden');
@@ -1986,37 +2511,53 @@
                 stunIndicator.classList.add('hidden');
             }
 
-            if (compRace.rivalStunTimer > 0) {
-                compRace.rivalStunTimer = Math.max(0, compRace.rivalStunTimer - dt);
-            }
-
-            // Velocidad de avance horizontal hacia la meta
             const baseRaceSpeed = 295 * difficultyMultiplier;
             const playerSpeed = compRace.playerStunTimer > 0 ? baseRaceSpeed * 0.28 : baseRaceSpeed;
-            const rivalBaseSpeed = baseRaceSpeed * (compRace.rivalSkill + Math.sin(gameTime * 1.8) * 0.08);
-            const rivalSpeed = compRace.rivalStunTimer > 0 ? rivalBaseSpeed * 0.25 : rivalBaseSpeed;
-
             compRace.playerDistance += playerSpeed * dt;
-            compRace.rivalDistance += rivalSpeed * dt;
 
-            // IA visual del rival esquivando obstáculos cercanos
-            let desiredY = height * 0.5 + Math.sin(gameTime * 2.1) * (height * 0.22);
-            for (const obs of obstacles) {
-                if (obs.x > player.x - 30 && obs.x < player.x + 260) {
-                    if (obs.type === 'SPIKE_BLOCK') {
-                        desiredY = obs.y < height * 0.5 ? height - BOUNDARY_MARGIN - 55 : BOUNDARY_MARGIN + 55;
-                        break;
-                    } else if (obs.type === 'DRONE' || obs.type === 'PROJECTILE') {
-                        desiredY = obs.y < height * 0.5 ? obs.y + 110 : obs.y - 110;
-                        break;
+            if (isOnlineP2P && activeMatchId && firebaseReady && db) {
+                // Interpolación suave de la altura del rival real
+                compRace.rivalY += (compRace.rivalTargetY - compRace.rivalY) * 8 * dt;
+                compRace.rivalRotation += 4.5 * dt;
+
+                // Enviar nuestro avance a Firestore cada ~140 ms
+                const now = Date.now();
+                if (now - lastSyncTimestamp > 140) {
+                    lastSyncTimestamp = now;
+                    const matchRef = doc(db, 'artifacts', appId, 'public', 'data', 'competitive_matches', activeMatchId);
+                    const fieldPrefix = amIPlayer1InOnline ? 'p1' : 'p2';
+                    const updatePayload = {
+                        [`${fieldPrefix}.distance`]: Math.round(compRace.playerDistance),
+                        [`${fieldPrefix}.yRatio`]: Number((player.y / height).toFixed(3))
+                    };
+                    if (compRace.playerDistance >= compRace.goalDistance) {
+                        updatePayload.winnerUid = currentUid;
+                        updatePayload.status = 'FINISHED';
+                    }
+                    updateDoc(matchRef, updatePayload).catch(() => {});
+                }
+            } else {
+                // Movimiento del rival simulado si no había otro jugador conectado
+                const rivalBaseSpeed = baseRaceSpeed * (compRace.rivalSkill + Math.sin(gameTime * 1.8) * 0.08);
+                compRace.rivalDistance += rivalBaseSpeed * dt;
+
+                let desiredY = height * 0.5 + Math.sin(gameTime * 2.1) * (height * 0.22);
+                for (const obs of obstacles) {
+                    if (obs.x > player.x - 30 && obs.x < player.x + 260) {
+                        if (obs.type === 'SPIKE_BLOCK') {
+                            desiredY = obs.y < height * 0.5 ? height - BOUNDARY_MARGIN - 55 : BOUNDARY_MARGIN + 55;
+                            break;
+                        } else if (obs.type === 'DRONE' || obs.type === 'PROJECTILE') {
+                            desiredY = obs.y < height * 0.5 ? obs.y + 110 : obs.y - 110;
+                            break;
+                        }
                     }
                 }
+                desiredY = Math.max(BOUNDARY_MARGIN + 35, Math.min(height - BOUNDARY_MARGIN - 35, desiredY));
+                compRace.rivalY += (desiredY - compRace.rivalY) * 4.2 * dt;
+                compRace.rivalRotation += 4.5 * dt;
             }
-            desiredY = Math.max(BOUNDARY_MARGIN + 35, Math.min(height - BOUNDARY_MARGIN - 35, desiredY));
-            compRace.rivalY += (desiredY - compRace.rivalY) * 4.2 * dt;
-            compRace.rivalRotation += 4.5 * dt;
 
-            // Posición relativa en pantalla del rival según diferencia de distancia
             const deltaDist = compRace.rivalDistance - compRace.playerDistance;
             const rivalScreenX = player.x + deltaDist * 0.45;
             compRace.rivalTrail.unshift({ x: rivalScreenX, y: compRace.rivalY });
@@ -2025,7 +2566,6 @@
             }
             if (compRace.rivalTrail.length > 18) compRace.rivalTrail.pop();
 
-            // Actualizar barra superior de carrera
             const pPct = Math.min(100, Math.max(0, (compRace.playerDistance / compRace.goalDistance) * 100));
             const rPct = Math.min(100, Math.max(0, (compRace.rivalDistance / compRace.goalDistance) * 100));
 
@@ -2035,7 +2575,6 @@
             racePlayerMarker.style.left = `calc(${pPct}% - 8px)`;
             raceRivalMarker.style.left = `calc(${rPct}% - 7px)`;
 
-            // Comprobar llegada a la meta
             if (compRace.playerDistance >= compRace.goalDistance) {
                 finishCompetitiveRace(true);
             } else if (compRace.rivalDistance >= compRace.goalDistance) {
@@ -2046,18 +2585,16 @@
         function drawCompetitiveElements(ctx) {
             if (!compRace.active) return;
 
-            // Dibujar al jugador rival si está dentro del campo de visión
             const deltaDist = compRace.rivalDistance - compRace.playerDistance;
             const rivalScreenX = player.x + deltaDist * 0.45;
 
             if (rivalScreenX > -60 && rivalScreenX < width + 60) {
                 ctx.save();
-                ctx.globalAlpha = compRace.rivalStunTimer > 0 ? 0.45 : 0.85;
+                ctx.globalAlpha = 0.88;
                 const rSkin = SKINS.find(s => s.id === compRace.rivalSkinId) || SKINS[0];
                 renderTrailEffect(ctx, compRace.rivalTrail, player.radius * 0.9, compRace.rivalTrailId, rSkin.trailColor, gameTime * 6);
                 renderBallSkin(ctx, rSkin.id, rivalScreenX, compRace.rivalY, player.radius * 0.92, compRace.rivalRotation, gameTime * 6);
 
-                // Etiqueta flotante del rival
                 ctx.font = 'bold 10px Orbitron, sans-serif';
                 ctx.fillStyle = '#fda4af';
                 ctx.textAlign = 'center';
@@ -2065,7 +2602,6 @@
                 ctx.restore();
             }
 
-            // Dibujar la línea de Meta física cuando falten menos de 900 unidades
             const remaining = compRace.goalDistance - compRace.playerDistance;
             if (remaining < 900) {
                 const finishX = player.x + remaining * 0.65;
@@ -2087,7 +2623,9 @@
         }
 
         function finishCompetitiveRace(playerWon) {
+            if (!compRace.active) return;
             compRace.active = false;
+            cleanupMatchmakingListeners();
             gameState = 'MENU';
             gameMode = 'ARCADE';
             obstacles = [];
@@ -2095,8 +2633,9 @@
 
             raceHud.classList.add('hidden');
             raceHud.classList.remove('flex');
+            profilePill.classList.remove('hidden');
             xpWidget.classList.remove('opacity-80', 'scale-95');
-            mainMenu.classList.remove('opacity-0', 'pointer-events-none');
+            showScreen('COMP');
 
             const oldRank = getRankInfo(playerRP).current;
 
@@ -2152,31 +2691,18 @@
 
             compLobbyView.classList.add('hidden');
             compSearchingView.classList.add('hidden');
+            compVsView.classList.add('hidden');
             compResultView.classList.remove('hidden');
-            compModal.classList.remove('hidden');
         }
 
-        // Selección guardada de Skin, Estela, Mundo y Récord
-        let selectedSkinId = localStorage.getItem('neonPulseSkin') || 'neon';
-        const savedSkinObj = SKINS.find(s => s.id === selectedSkinId);
-        if (!savedSkinObj || !isSkinUnlocked(savedSkinObj)) selectedSkinId = 'neon';
-
-        let selectedTrailId = localStorage.getItem('neonPulseTrail') || 'classic';
-        const savedTrailObj = TRAILS.find(t => t.id === selectedTrailId);
-        if (!savedTrailObj || !isTrailUnlocked(savedTrailObj)) selectedTrailId = 'classic';
-
-        let selectedWorldIndex = parseInt(localStorage.getItem('neonPulseWorld') || '0', 10);
-        if (isNaN(selectedWorldIndex) || selectedWorldIndex < 0 || selectedWorldIndex >= WORLDS.length) selectedWorldIndex = 0;
-        if (playerLevel < WORLDS[selectedWorldIndex].unlockLevel) selectedWorldIndex = 0;
-        let browsingWorldIndex = selectedWorldIndex;
-
+        // ==========================================
+        // 9. ENTIDADES DEL JUEGO (JUGADOR Y JEFE)
+        // ==========================================
         function getCurrentSkin() { return SKINS.find(s => s.id === selectedSkinId) || SKINS[0]; }
         function getCurrentTrail() { return TRAILS.find(t => t.id === selectedTrailId) || TRAILS[0]; }
         function getCurrentWorld() { return WORLDS[selectedWorldIndex] || WORLDS[0]; }
 
         let score = 0;
-        let lastScore = 0;
-        let bestScore = parseInt(localStorage.getItem('neonPulseBestScore') || '0', 10);
         let gameTime = 0;
         let difficultyMultiplier = 1;
         let screenShake = 0;
@@ -2187,9 +2713,6 @@
         let gravity = 1550;
         let jumpImpulse = -540;
 
-        // ==========================================
-        // 7. ENTIDADES DEL JUEGO (JUGADOR Y JEFE)
-        // ==========================================
         const player = {
             x: 0, y: 0, vy: 0, radius: 17, rotation: 0,
             trail: [], maxTrail: 22, alive: true, pulsePhase: 0,
@@ -2217,7 +2740,7 @@
                 this.pulsePhase += dt * 6;
                 const skin = getCurrentSkin();
 
-                if (gameState === 'MENU') {
+                if (gameState !== 'PLAYING') {
                     this.x = width < 640 ? width * 0.22 : width * 0.25;
                     this.y = height * 0.5 + Math.sin(this.pulsePhase * 0.6) * 24;
                     if (skin.rotates) this.rotation += 2.2 * dt;
@@ -2283,7 +2806,6 @@
             }
         };
 
-        // Entidad Jefe (Boss)
         const boss = {
             active: false, x: 0, y: 0, radius: 46, timer: 0, maxDuration: 15, attackCooldown: 0, phase: 0,
 
@@ -2306,7 +2828,6 @@
 
             update(dt) {
                 if (!this.active) return;
-
                 const targetX = width - this.radius - (width < 640 ? 28 : 65);
                 this.x += (targetX - this.x) * 3.5 * dt;
 
@@ -2382,6 +2903,48 @@
                 ctx.save();
                 ctx.translate(this.x, this.y);
 
+                if (world.id === 'christmas') {
+                    // Jefe Santa Claus con gorro navideño, barba blanca y cinturón dorado
+                    const aura = ctx.createRadialGradient(0, 0, this.radius * 0.3, 0, 0, this.radius * 1.5);
+                    aura.addColorStop(0, 'rgba(239, 68, 68, 0.45)');
+                    aura.addColorStop(1, 'rgba(239, 68, 68, 0)');
+                    ctx.fillStyle = aura;
+                    ctx.beginPath(); ctx.arc(0, 0, this.radius * 1.5, 0, Math.PI * 2); ctx.fill();
+
+                    // Cuerpo rojo de Santa
+                    ctx.beginPath(); ctx.arc(0, 4, this.radius * 0.92, 0, Math.PI * 2);
+                    ctx.fillStyle = '#dc2626'; ctx.fill();
+                    ctx.lineWidth = 3; ctx.strokeStyle = '#ffffff'; ctx.stroke();
+
+                    // Cinturón negro y hebilla dorada
+                    ctx.fillStyle = '#0f172a';
+                    ctx.fillRect(-this.radius * 0.85, 6, this.radius * 1.7, 10);
+                    ctx.strokeStyle = '#facc15'; ctx.lineWidth = 3;
+                    ctx.strokeRect(-9, 4, 18, 14);
+
+                    // Rostro y barba blanca
+                    ctx.beginPath(); ctx.arc(-6, -12, this.radius * 0.44, 0, Math.PI * 2);
+                    ctx.fillStyle = '#fed7aa'; ctx.fill();
+                    ctx.beginPath(); ctx.arc(-6, -4, this.radius * 0.48, 0.1, Math.PI - 0.1);
+                    ctx.fillStyle = '#ffffff'; ctx.fill();
+
+                    // Ojos
+                    ctx.fillStyle = '#0f172a';
+                    ctx.beginPath(); ctx.arc(-14, -15, 3, 0, Math.PI * 2); ctx.fill();
+
+                    // Gorro rojo con pompón blanco
+                    ctx.fillStyle = '#dc2626';
+                    ctx.beginPath();
+                    ctx.moveTo(-26, -24); ctx.lineTo(14, -24); ctx.lineTo(8, -52);
+                    ctx.closePath(); ctx.fill();
+                    ctx.fillStyle = '#ffffff';
+                    ctx.beginPath(); ctx.roundRect(-28, -28, 44, 8, 4); ctx.fill();
+                    ctx.beginPath(); ctx.arc(10, -52, 7, 0, Math.PI * 2); ctx.fill();
+
+                    ctx.restore();
+                    return;
+                }
+
                 const pulse = 1 + Math.sin(this.phase * 4) * 0.08;
                 const aura = ctx.createRadialGradient(0, 0, this.radius * 0.4, 0, 0, this.radius * 1.6 * pulse);
                 aura.addColorStop(0, 'rgba(244, 63, 94, 0.45)');
@@ -2395,25 +2958,19 @@
                 for (let i = 0; i < 12; i++) {
                     ctx.rotate((Math.PI * 2) / 12);
                     ctx.beginPath();
-                    ctx.moveTo(-6, -this.radius + 3);
-                    ctx.lineTo(0, -this.radius - 12);
-                    ctx.lineTo(6, -this.radius + 3);
-                    ctx.closePath();
-                    ctx.fill();
+                    ctx.moveTo(-6, -this.radius + 3); ctx.lineTo(0, -this.radius - 12); ctx.lineTo(6, -this.radius + 3);
+                    ctx.closePath(); ctx.fill();
                 }
                 ctx.restore();
 
-                ctx.beginPath();
-                ctx.arc(0, 0, this.radius, 0, Math.PI * 2);
+                ctx.beginPath(); ctx.arc(0, 0, this.radius, 0, Math.PI * 2);
                 ctx.fillStyle = world.droneBody; ctx.fill();
                 ctx.lineWidth = 4; ctx.strokeStyle = world.droneStroke; ctx.stroke();
 
-                ctx.beginPath();
-                ctx.arc(-this.radius * 0.22, 0, this.radius * 0.36, 0, Math.PI * 2);
+                ctx.beginPath(); ctx.arc(-this.radius * 0.22, 0, this.radius * 0.36, 0, Math.PI * 2);
                 ctx.fillStyle = '#f43f5e'; ctx.fill();
 
-                ctx.beginPath();
-                ctx.arc(-this.radius * 0.26, 0, this.radius * 0.16, 0, Math.PI * 2);
+                ctx.beginPath(); ctx.arc(-this.radius * 0.26, 0, this.radius * 0.16, 0, Math.PI * 2);
                 ctx.fillStyle = '#ffffff'; ctx.fill();
                 ctx.restore();
             }
@@ -2429,7 +2986,7 @@
         let gridOffset = 0;
 
         // ==========================================
-        // 8. PARTÍCULAS, MONEDAS Y OBSTÁCULOS
+        // 10. PARTÍCULAS, MONEDAS Y OBSTÁCULOS
         // ==========================================
         function initBackground() {
             bgElements = [];
@@ -2475,9 +3032,7 @@
             for (const p of particles) {
                 ctx.globalAlpha = Math.max(0, p.life);
                 ctx.fillStyle = p.color;
-                ctx.beginPath();
-                ctx.arc(p.x, p.y, p.size * p.life, 0, Math.PI * 2);
-                ctx.fill();
+                ctx.beginPath(); ctx.arc(p.x, p.y, p.size * p.life, 0, Math.PI * 2); ctx.fill();
             }
             ctx.globalAlpha = 1;
         }
@@ -2518,7 +3073,6 @@
                     coins.splice(i, 1);
                     continue;
                 }
-
                 if (c.x < -40) coins.splice(i, 1);
             }
         }
@@ -2530,21 +3084,12 @@
                 const scaleX = 0.65 + Math.abs(Math.cos(c.bobPhase * 0.8)) * 0.35;
                 ctx.scale(scaleX, 1);
 
-                ctx.beginPath();
-                ctx.arc(0, 0, c.radius, 0, Math.PI * 2);
-                ctx.fillStyle = '#facc15';
-                ctx.shadowColor = '#f59e0b';
-                ctx.shadowBlur = 10;
-                ctx.fill();
-                ctx.lineWidth = 2;
-                ctx.strokeStyle = '#fef08a';
-                ctx.stroke();
+                ctx.beginPath(); ctx.arc(0, 0, c.radius, 0, Math.PI * 2);
+                ctx.fillStyle = '#facc15'; ctx.shadowColor = '#f59e0b'; ctx.shadowBlur = 10; ctx.fill();
+                ctx.lineWidth = 2; ctx.strokeStyle = '#fef08a'; ctx.stroke();
 
-                ctx.fillStyle = '#78350f';
-                ctx.font = '900 12px Orbitron, sans-serif';
-                ctx.textAlign = 'center';
-                ctx.textBaseline = 'middle';
-                ctx.fillText('$', 0, 1);
+                ctx.fillStyle = '#78350f'; ctx.font = '900 12px Orbitron, sans-serif';
+                ctx.textAlign = 'center'; ctx.textBaseline = 'middle'; ctx.fillText('$', 0, 1);
                 ctx.restore();
             }
         }
@@ -2603,7 +3148,6 @@
 
         function handleObstacleHit(obsIndex = -1) {
             if (gameMode === 'COMPETITIVE') {
-                // En carrera competitiva chocar aturde y frena brevemente sin terminar la carrera
                 if (compRace.playerStunTimer <= 0) {
                     compRace.playerStunTimer = 1.25;
                     compRace.playerDistance = Math.max(0, compRace.playerDistance - 120);
@@ -2699,10 +3243,7 @@
                     ctx.shadowColor = world.blockStroke;
                     ctx.shadowBlur = world.id === 'neon' || world.id === 'space' ? 12 : 4;
 
-                    ctx.beginPath();
-                    ctx.roundRect(obs.x, obs.y, obs.w, obs.h, 6);
-                    ctx.fill();
-                    ctx.stroke();
+                    ctx.beginPath(); ctx.roundRect(obs.x, obs.y, obs.w, obs.h, 6); ctx.fill(); ctx.stroke();
 
                     if (world.id === 'beach') {
                         ctx.fillStyle = '#fde047';
@@ -2710,6 +3251,12 @@
                     } else if (world.id === 'stadium') {
                         ctx.fillStyle = 'rgba(255,255,255,0.25)';
                         for (let sy = obs.y + 10; sy < obs.y + obs.h - 10; sy += 22) ctx.fillRect(obs.x + 4, sy, obs.w - 8, 8);
+                    } else if (world.id === 'christmas') {
+                        // Chimenea de ladrillo nevada y rayas de bastón de caramelo
+                        ctx.fillStyle = '#ffffff';
+                        for (let sy = obs.y + 8; sy < obs.y + obs.h - 8; sy += 22) ctx.fillRect(obs.x + 2, sy, obs.w - 4, 7);
+                        ctx.fillStyle = '#e0f2fe';
+                        ctx.beginPath(); ctx.roundRect(obs.x - 4, obs.y - 4, obs.w + 8, 12, 5); ctx.fill();
                     } else {
                         ctx.fillStyle = 'rgba(255, 255, 255, 0.12)';
                         ctx.fillRect(obs.x + 6, obs.y + 6, obs.w - 12, obs.h - 12);
@@ -2718,12 +3265,8 @@
                     ctx.fillStyle = world.blockStroke;
                     const spikeSize = 9;
                     for (let sy = obs.y + 10; sy < obs.y + obs.h - 8; sy += 18) {
-                        ctx.beginPath();
-                        ctx.moveTo(obs.x, sy - 5); ctx.lineTo(obs.x - spikeSize, sy); ctx.lineTo(obs.x, sy + 5);
-                        ctx.closePath(); ctx.fill();
-                        ctx.beginPath();
-                        ctx.moveTo(obs.x + obs.w, sy - 5); ctx.lineTo(obs.x + obs.w + spikeSize, sy); ctx.lineTo(obs.x + obs.w, sy + 5);
-                        ctx.closePath(); ctx.fill();
+                        ctx.beginPath(); ctx.moveTo(obs.x, sy - 5); ctx.lineTo(obs.x - spikeSize, sy); ctx.lineTo(obs.x, sy + 5); ctx.closePath(); ctx.fill();
+                        ctx.beginPath(); ctx.moveTo(obs.x + obs.w, sy - 5); ctx.lineTo(obs.x + obs.w + spikeSize, sy); ctx.lineTo(obs.x + obs.w, sy + 5); ctx.closePath(); ctx.fill();
                     }
                     ctx.restore();
                 } else if (obs.type === 'DRONE') {
@@ -2736,19 +3279,15 @@
                     ctx.shadowBlur = world.id === 'neon' || world.id === 'space' ? 14 : 4;
                     for (let s = 0; s < 8; s++) {
                         ctx.rotate((Math.PI * 2) / 8);
-                        ctx.beginPath();
-                        ctx.moveTo(-4, -obs.radius + 2); ctx.lineTo(0, -obs.radius - 7); ctx.lineTo(4, -obs.radius + 2);
-                        ctx.closePath(); ctx.fill();
+                        ctx.beginPath(); ctx.moveTo(-4, -obs.radius + 2); ctx.lineTo(0, -obs.radius - 7); ctx.lineTo(4, -obs.radius + 2); ctx.closePath(); ctx.fill();
                     }
                     ctx.restore();
 
-                    ctx.beginPath();
-                    ctx.arc(0, 0, obs.radius, 0, Math.PI * 2);
+                    ctx.beginPath(); ctx.arc(0, 0, obs.radius, 0, Math.PI * 2);
                     ctx.fillStyle = world.droneBody; ctx.fill();
                     ctx.lineWidth = 2.5; ctx.strokeStyle = world.droneStroke; ctx.stroke();
 
-                    ctx.beginPath();
-                    ctx.arc(0, 0, obs.radius * 0.42, 0, Math.PI * 2);
+                    ctx.beginPath(); ctx.arc(0, 0, obs.radius * 0.42, 0, Math.PI * 2);
                     ctx.fillStyle = '#ffffff'; ctx.fill();
                     ctx.restore();
                 } else if (obs.type === 'PROJECTILE') {
@@ -2756,37 +3295,31 @@
                     if (obs.state === 'WARNING') {
                         const blink = Math.sin(obs.warningTimer * 28) > 0;
                         const alpha = blink ? 0.9 : 0.35;
-                        ctx.strokeStyle = world.projColor;
-                        ctx.globalAlpha = alpha * 0.55;
-                        ctx.lineWidth = 2;
-                        ctx.setLineDash([10, 10]);
-                        ctx.beginPath();
-                        ctx.moveTo(0, obs.y); ctx.lineTo(obs.fromBoss ? obs.x : width, obs.y);
-                        ctx.stroke();
+                        ctx.strokeStyle = world.projColor; ctx.globalAlpha = alpha * 0.55; ctx.lineWidth = 2; ctx.setLineDash([10, 10]);
+                        ctx.beginPath(); ctx.moveTo(0, obs.y); ctx.lineTo(obs.fromBoss ? obs.x : width, obs.y); ctx.stroke();
                         ctx.setLineDash([]);
 
                         const warnX = obs.fromBoss ? obs.x - 18 : width - 34;
-                        ctx.globalAlpha = alpha;
-                        ctx.fillStyle = world.projColor;
-                        ctx.beginPath();
-                        ctx.moveTo(warnX - 16, obs.y); ctx.lineTo(warnX + 10, obs.y - 14); ctx.lineTo(warnX + 10, obs.y + 14);
-                        ctx.closePath(); ctx.fill();
+                        ctx.globalAlpha = alpha; ctx.fillStyle = world.projColor;
+                        ctx.beginPath(); ctx.moveTo(warnX - 16, obs.y); ctx.lineTo(warnX + 10, obs.y - 14); ctx.lineTo(warnX + 10, obs.y + 14); ctx.closePath(); ctx.fill();
 
-                        ctx.fillStyle = '#090d16';
-                        ctx.font = 'bold 14px Orbitron, sans-serif';
-                        ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
-                        ctx.fillText('!', warnX + 1, obs.y + 1);
+                        ctx.fillStyle = '#090d16'; ctx.font = 'bold 14px Orbitron, sans-serif';
+                        ctx.textAlign = 'center'; ctx.textBaseline = 'middle'; ctx.fillText('!', warnX + 1, obs.y + 1);
                     } else {
-                        const grad = ctx.createLinearGradient(obs.x, obs.y, obs.x + obs.w, obs.y);
-                        grad.addColorStop(0, '#ffffff');
-                        grad.addColorStop(0.3, world.projColor);
-                        grad.addColorStop(1, 'rgba(255, 255, 255, 0)');
-                        ctx.shadowColor = world.projColor;
-                        ctx.shadowBlur = 16;
-                        ctx.fillStyle = grad;
-                        ctx.beginPath();
-                        ctx.roundRect(obs.x, obs.y - obs.h / 2, obs.w, obs.h, obs.h / 2);
-                        ctx.fill();
+                        if (world.id === 'christmas') {
+                            // Caja de regalo navideña con lazo dorado
+                            ctx.fillStyle = '#dc2626';
+                            ctx.shadowColor = '#facc15'; ctx.shadowBlur = 12;
+                            ctx.beginPath(); ctx.roundRect(obs.x, obs.y - 14, 30, 28, 5); ctx.fill();
+                            ctx.fillStyle = '#facc15';
+                            ctx.fillRect(obs.x + 12, obs.y - 14, 6, 28);
+                            ctx.fillRect(obs.x, obs.y - 3, 30, 6);
+                        } else {
+                            const grad = ctx.createLinearGradient(obs.x, obs.y, obs.x + obs.w, obs.y);
+                            grad.addColorStop(0, '#ffffff'); grad.addColorStop(0.3, world.projColor); grad.addColorStop(1, 'rgba(255, 255, 255, 0)');
+                            ctx.shadowColor = world.projColor; ctx.shadowBlur = 16; ctx.fillStyle = grad;
+                            ctx.beginPath(); ctx.roundRect(obs.x, obs.y - obs.h / 2, obs.w, obs.h, obs.h / 2); ctx.fill();
+                        }
                     }
                     ctx.restore();
                 }
@@ -2794,7 +3327,7 @@
         }
 
         // ==========================================
-        // 9. COLISIONES, PUNTUACIÓN Y FLUJO ARCADE
+        // 11. COLISIONES, PUNTUACIÓN Y FLUJO ARCADE
         // ==========================================
         function checkCircleRectCollision(cx, cy, cr, rx, ry, rw, rh) {
             const closestX = Math.max(rx, Math.min(cx, rx + rw));
@@ -2834,7 +3367,7 @@
             }
 
             selectedWorldIndex = browsingWorldIndex;
-            localStorage.setItem('neonPulseWorld', selectedWorldIndex.toString());
+            saveAllProgress();
 
             sound.init();
             gameMode = 'ARCADE';
@@ -2863,15 +3396,10 @@
 
             currentScoreEl.textContent = '0';
             hudXpPopupContainer.innerHTML = '';
-            mainMenu.classList.add('opacity-0', 'pointer-events-none');
+            showScreen('PLAYING');
+            profilePill.classList.add('hidden');
             xpWidget.classList.add('opacity-80', 'scale-95');
-            skinsModal.classList.add('hidden');
-            missionsModal.classList.add('hidden');
-            chestModal.classList.add('hidden');
-            dailyModal.classList.add('hidden');
-            adventModal.classList.add('hidden');
-            compModal.classList.add('hidden');
-            scoreContainer.classList.remove('opacity-0');
+            scoreContainer.classList.remove('hidden', 'opacity-0');
 
             player.reset();
             player.jump();
@@ -2909,7 +3437,6 @@
             }
             if (score > bestScore) {
                 bestScore = score;
-                localStorage.setItem('neonPulseBestScore', bestScore.toString());
                 isNewRecord = true;
             }
             saveAllProgress();
@@ -2938,16 +3465,15 @@
             updateWorldUI();
             player.reset();
 
-            scoreContainer.classList.add('opacity-0');
-            xpWidget.classList.remove('opacity-80', 'scale-95');
-            mainMenu.classList.remove('opacity-0', 'pointer-events-none');
+            scoreContainer.classList.add('hidden', 'opacity-0');
+            showScreen('MENU');
         }
 
         // ==========================================
-        // 10. RENDERIZADO DEL ESCENARIO POR MUNDO
+        // 12. RENDERIZADO DEL ESCENARIO POR MUNDO
         // ==========================================
         function drawEnvironment(ctx, dt) {
-            const world = gameState === 'MENU' ? WORLDS[browsingWorldIndex] : getCurrentWorld();
+            const world = gameState !== 'PLAYING' ? WORLDS[browsingWorldIndex] : getCurrentWorld();
             const speedMult = gameState === 'PLAYING' ? difficultyMultiplier : 0.4;
 
             const bgGrad = ctx.createLinearGradient(0, 0, 0, height);
@@ -3041,6 +3567,50 @@
                 ctx.lineWidth = 5;
                 ctx.beginPath(); ctx.ellipse(px, py, 72, 16, -0.25, 0, Math.PI * 2); ctx.stroke();
                 ctx.restore();
+            } else if (world.id === 'christmas') {
+                // Aurora boreal en el cielo polar
+                ctx.save();
+                const auroraGrad = ctx.createLinearGradient(0, BOUNDARY_MARGIN, width, height * 0.45);
+                auroraGrad.addColorStop(0, 'rgba(16, 185, 129, 0.24)');
+                auroraGrad.addColorStop(0.5, 'rgba(56, 189, 248, 0.2)');
+                auroraGrad.addColorStop(1, 'rgba(168, 85, 247, 0.22)');
+                ctx.fillStyle = auroraGrad;
+                ctx.beginPath();
+                ctx.moveTo(0, BOUNDARY_MARGIN);
+                for (let x = 0; x <= width; x += 60) {
+                    const waveY = height * 0.24 + Math.sin(x * 0.008 + gameTime * 1.4) * 32;
+                    ctx.lineTo(x, waveY);
+                }
+                ctx.lineTo(width, BOUNDARY_MARGIN);
+                ctx.closePath();
+                ctx.fill();
+
+                // Árboles de Navidad iluminados en el horizonte
+                const treeSpacing = 190;
+                gridOffset = (gridOffset + 85 * speedMult * dt) % treeSpacing;
+                for (let tx = -gridOffset; tx < width + treeSpacing; tx += treeSpacing) {
+                    const baseY = height - BOUNDARY_MARGIN;
+                    ctx.fillStyle = '#065f46';
+                    ctx.beginPath(); ctx.moveTo(tx, baseY - 78); ctx.lineTo(tx - 26, baseY - 22); ctx.lineTo(tx + 26, baseY - 22); ctx.closePath(); ctx.fill();
+                    ctx.beginPath(); ctx.moveTo(tx, baseY - 56); ctx.lineTo(tx - 32, baseY); ctx.lineTo(tx + 32, baseY); ctx.closePath(); ctx.fill();
+                    ctx.fillStyle = '#facc15';
+                    ctx.beginPath(); ctx.arc(tx, baseY - 82, 4, 0, Math.PI * 2); ctx.fill();
+                    ctx.fillStyle = '#ef4444';
+                    ctx.beginPath(); ctx.arc(tx - 10, baseY - 32, 3, 0, Math.PI * 2); ctx.fill();
+                    ctx.fillStyle = '#38bdf8';
+                    ctx.beginPath(); ctx.arc(tx + 11, baseY - 16, 3, 0, Math.PI * 2); ctx.fill();
+                }
+
+                // Copos de nieve cayendo en tiempo real
+                for (const el of bgElements) {
+                    el.y += (el.speed * 1.35 + 25) * dt;
+                    el.x -= (el.speed * 0.55 * speedMult + Math.sin(gameTime * 2 + el.extra * 10) * 18) * dt;
+                    if (el.y > height - BOUNDARY_MARGIN) { el.y = BOUNDARY_MARGIN; el.x = Math.random() * width; }
+                    if (el.x < 0) el.x = width;
+                    ctx.fillStyle = `rgba(255, 255, 255, ${Math.min(0.95, el.alpha + 0.3)})`;
+                    ctx.beginPath(); ctx.arc(el.x, el.y, el.size * 1.45, 0, Math.PI * 2); ctx.fill();
+                }
+                ctx.restore();
             }
 
             ctx.save();
@@ -3060,24 +3630,24 @@
         }
 
         // ==========================================
-        // 11. INTERFACES DE PERSONALIZACIÓN, MUNDOS Y COFRE
+        // 13. INTERFACES DE PERSONALIZACIÓN, MUNDOS Y COFRE
         // ==========================================
         let menuPreviewAngle = 0;
         const previewTrail = [];
         function updateMenuPreview(dt) {
             if (gameState !== 'MENU') return;
             menuPreviewAngle += 2.2 * dt;
-            menuBallCtx.clearRect(0, 0, 96, 72);
+            menuBallCtx.clearRect(0, 0, 96, 64);
 
             const bx = 62;
-            const by = 36 + Math.sin(menuPreviewAngle * 1.5) * 5;
+            const by = 32 + Math.sin(menuPreviewAngle * 1.5) * 4;
             previewTrail.unshift({ x: bx, y: by });
             for (let i = 1; i < previewTrail.length; i++) previewTrail[i].x -= 65 * dt;
             if (previewTrail.length > 14) previewTrail.pop();
 
             const skin = getCurrentSkin();
-            renderTrailEffect(menuBallCtx, previewTrail, 15, selectedTrailId, skin.trailColor, menuPreviewAngle * 2);
-            renderBallSkin(menuBallCtx, selectedSkinId, bx, by, 17, menuPreviewAngle, menuPreviewAngle * 2);
+            renderTrailEffect(menuBallCtx, previewTrail, 14, selectedTrailId, skin.trailColor, menuPreviewAngle * 2);
+            renderBallSkin(menuBallCtx, selectedSkinId, bx, by, 16, menuPreviewAngle, menuPreviewAngle * 2);
         }
 
         function updateWorldUI() {
@@ -3096,7 +3666,6 @@
                 playBtn.textContent = 'JUGAR';
                 playBtn.classList.remove('opacity-60');
                 selectedWorldIndex = browsingWorldIndex;
-                localStorage.setItem('neonPulseWorld', selectedWorldIndex.toString());
             } else {
                 worldLockBadge.textContent = `🔒 Nv. ${world.unlockLevel}`;
                 worldLockBadge.classList.remove('hidden');
@@ -3158,7 +3727,7 @@
                             return;
                         }
                         selectedSkinId = skin.id;
-                        localStorage.setItem('neonPulseSkin', selectedSkinId);
+                        saveAllProgress();
                         sound.playSelect();
                         buildCustomizationGrid();
                     });
@@ -3214,7 +3783,7 @@
                             return;
                         }
                         selectedTrailId = trail.id;
-                        localStorage.setItem('neonPulseTrail', selectedTrailId);
+                        saveAllProgress();
                         sound.playSelect();
                         buildCustomizationGrid();
                     });
@@ -3223,7 +3792,6 @@
             }
         }
 
-        // Lógica de apertura de Cofre Sorpresa
         let chestAnimating = false;
         function openMysteryChest() {
             if (chestAnimating) return;
@@ -3258,7 +3826,6 @@
                     const wonTrail = lockedChestTrails[Math.floor(Math.random() * lockedChestTrails.length)];
                     unlockedSpecialTrails.push(wonTrail.id);
                     selectedTrailId = wonTrail.id;
-                    localStorage.setItem('neonPulseTrail', selectedTrailId);
                     saveAllProgress();
                     buildCustomizationGrid();
                     chestRewardName.textContent = `${wonTrail.icon} Estela Exclusiva: ${wonTrail.name}`;
@@ -3277,7 +3844,182 @@
         }
 
         // ==========================================
-        // 12. BUCLE PRINCIPAL DE ANIMACIÓN
+        // 14. PANTALLA DE CARGA INICIAL Y FLUJO AUTH
+        // ==========================================
+        function runInitialLoadingSequence() {
+            const loadingSteps = [
+                { pct: 24, msg: 'Inicializando físicas y partículas...' },
+                { pct: 52, msg: 'Preparando mundos y jefes...' },
+                { pct: 78, msg: 'Conectando salas competitivas online...' },
+                { pct: 100, msg: '¡Listo para saltar!' }
+            ];
+            let stepIdx = 0;
+            let ballRot = 0;
+
+            loadingBgCanvas.width = window.innerWidth;
+            loadingBgCanvas.height = window.innerHeight;
+            const stars = Array.from({ length: 45 }, () => ({
+                x: Math.random() * loadingBgCanvas.width,
+                y: Math.random() * loadingBgCanvas.height,
+                r: Math.random() * 2 + 0.5,
+                v: Math.random() * 40 + 15
+            }));
+
+            const animId = setInterval(() => {
+                ballRot += 0.14;
+                loadingBallCtx.clearRect(0, 0, 76, 76);
+                renderBallSkin(loadingBallCtx, 'football', 38, 38, 26, ballRot, ballRot * 2);
+
+                loadingBgCtx.clearRect(0, 0, loadingBgCanvas.width, loadingBgCanvas.height);
+                loadingBgCtx.fillStyle = 'rgba(0, 243, 255, 0.35)';
+                stars.forEach(s => {
+                    s.x -= s.v * 0.03;
+                    if (s.x < 0) s.x = loadingBgCanvas.width;
+                    loadingBgCtx.beginPath(); loadingBgCtx.arc(s.x, s.y, s.r, 0, Math.PI * 2); loadingBgCtx.fill();
+                });
+            }, 30);
+
+            const stepTimer = setInterval(() => {
+                if (stepIdx < loadingSteps.length) {
+                    const st = loadingSteps[stepIdx];
+                    loadingBarFill.style.width = `${st.pct}%`;
+                    loadingPercentText.textContent = `${st.pct}%`;
+                    loadingStatusText.textContent = st.msg;
+                    stepIdx++;
+                } else {
+                    clearInterval(stepTimer);
+                    clearInterval(animId);
+                    loadingScreen.classList.add('opacity-0', 'pointer-events-none');
+                    setTimeout(() => {
+                        loadingScreen.classList.add('hidden');
+                        proceedAfterLoading();
+                    }, 480);
+                }
+            }, 420);
+        }
+
+        function proceedAfterLoading() {
+            if (firebaseReady && auth) {
+                onAuthStateChanged(auth, (user) => {
+                    if (user) {
+                        loadUserProfileAndEnter(user);
+                    } else {
+                        gameState = 'AUTH';
+                        authScreen.classList.remove('hidden');
+                    }
+                });
+            } else {
+                loadUserProfileAndEnter(null);
+            }
+        }
+
+        // Eventos del formulario de Inicio de Sesión / Registro
+        authTabLogin.addEventListener('click', () => {
+            isRegisterMode = false;
+            authTabLogin.className = 'py-2 rounded-xl font-arcade text-xs font-bold uppercase tracking-wider bg-cyan-500 text-slate-950 transition cursor-pointer';
+            authTabRegister.className = 'py-2 rounded-xl font-arcade text-xs font-bold uppercase tracking-wider text-slate-300 hover:text-white transition cursor-pointer';
+            authSubmitBtn.textContent = 'ENTRAR AL JUEGO';
+            authErrorBox.classList.add('hidden');
+        });
+
+        authTabRegister.addEventListener('click', () => {
+            isRegisterMode = true;
+            authTabRegister.className = 'py-2 rounded-xl font-arcade text-xs font-bold uppercase tracking-wider bg-cyan-500 text-slate-950 transition cursor-pointer';
+            authTabLogin.className = 'py-2 rounded-xl font-arcade text-xs font-bold uppercase tracking-wider text-slate-300 hover:text-white transition cursor-pointer';
+            authSubmitBtn.textContent = 'CREAR MI CUENTA';
+            authErrorBox.classList.add('hidden');
+        });
+
+        authForm.addEventListener('submit', async (e) => {
+            e.preventDefault();
+            if (!firebaseReady || !auth) return;
+
+            const email = authEmailInput.value.trim();
+            const pass = authPasswordInput.value;
+            authErrorBox.classList.add('hidden');
+            authSubmitBtn.disabled = true;
+            authSubmitBtn.textContent = 'CONECTANDO...';
+
+            try {
+                if (isRegisterMode) {
+                    await createUserWithEmailAndPassword(auth, email, pass);
+                } else {
+                    await signInWithEmailAndPassword(auth, email, pass);
+                }
+            } catch (err) {
+                authErrorBox.textContent = err.code === 'auth/email-already-in-use'
+                    ? 'Ese correo ya tiene una cuenta. Inicia sesión.'
+                    : err.code === 'auth/invalid-credential'
+                        ? 'Correo o contraseña incorrectos.'
+                        : 'No se pudo iniciar sesión. Revisa tus datos.';
+                authErrorBox.classList.remove('hidden');
+            } finally {
+                authSubmitBtn.disabled = false;
+                authSubmitBtn.textContent = isRegisterMode ? 'CREAR MI CUENTA' : 'ENTRAR AL JUEGO';
+            }
+        });
+
+        guestLoginBtn.addEventListener('click', async () => {
+            sound.playSelect();
+            if (firebaseReady && auth) {
+                guestLoginBtn.disabled = true;
+                try {
+                    if (typeof __initial_auth_token !== 'undefined' && __initial_auth_token) {
+                        await signInWithCustomToken(auth, __initial_auth_token);
+                    } else {
+                        await signInAnonymously(auth);
+                    }
+                } catch (err) {
+                    loadUserProfileAndEnter(null);
+                } finally {
+                    guestLoginBtn.disabled = false;
+                }
+            } else {
+                loadUserProfileAndEnter(null);
+            }
+        });
+
+        // Guardar el nombre del jugador la primera vez (o al editarlo)
+        chooseNameForm.addEventListener('submit', (e) => {
+            e.preventDefault();
+            const chosen = playerNameInput.value.trim();
+            if (chosen.length < 3 || chosen.length > 16) {
+                nameErrorText.textContent = 'El nombre debe tener entre 3 y 16 caracteres.';
+                nameErrorText.classList.remove('hidden');
+                return;
+            }
+            playerName = chosen;
+            sound.playLevelUp();
+            enterMainMenu();
+            showBanner(`¡HOLA, ${playerName.toUpperCase()}!`, 'Tu progreso se guardará automáticamente en tu perfil', 'gold');
+        });
+
+        editNameBtn.addEventListener('click', (e) => {
+            e.stopPropagation();
+            sound.playSelect();
+            playerNameInput.value = playerName;
+            nameErrorText.classList.add('hidden');
+            chooseNameModal.classList.remove('hidden');
+            setTimeout(() => playerNameInput.focus(), 100);
+        });
+
+        logoutBtn.addEventListener('click', async (e) => {
+            e.stopPropagation();
+            sound.playSelect();
+            cleanupMatchmakingListeners();
+            saveAllProgress();
+            profilePill.classList.add('hidden');
+            xpWidget.classList.add('hidden');
+            mainMenu.classList.add('hidden');
+            if (firebaseReady && auth) {
+                await signOut(auth).catch(() => {});
+            }
+            gameState = 'AUTH';
+            authScreen.classList.remove('hidden');
+        });
+
+        // ==========================================
+        // 15. BUCLE PRINCIPAL DE ANIMACIÓN Y CONTROLES
         // ==========================================
         let lastTimestamp = 0;
         function gameLoop(timestamp) {
@@ -3294,10 +4036,10 @@
 
             drawEnvironment(ctx, dt);
 
-            if (gameState === 'MENU') {
+            if (gameState === 'MENU' || gameState === 'AUTH' || gameState === 'LOADING') {
                 player.update(dt);
                 player.draw(ctx);
-                updateMenuPreview(dt);
+                if (gameState === 'MENU') updateMenuPreview(dt);
             } else if (gameState === 'PLAYING') {
                 gameTime += dt;
                 player.update(dt);
@@ -3327,9 +4069,6 @@
             requestAnimationFrame(gameLoop);
         }
 
-        // ==========================================
-        // 13. EVENTOS DE ENTRADA Y REDIMENSIONADO
-        // ==========================================
         function resizeCanvas() {
             width = window.innerWidth;
             height = window.innerHeight;
@@ -3343,7 +4082,7 @@
             jumpImpulse = -Math.max(460, height * 0.72);
 
             initBackground();
-            if (gameState === 'MENU') player.reset();
+            if (gameState !== 'PLAYING') player.reset();
         }
 
         window.addEventListener('pointerdown', (e) => {
@@ -3359,11 +4098,13 @@
                 chestModal.classList.contains('hidden') &&
                 dailyModal.classList.contains('hidden') &&
                 adventModal.classList.contains('hidden') &&
-                compModal.classList.contains('hidden');
+                compModal.classList.contains('hidden') &&
+                chooseNameModal.classList.contains('hidden');
         }
 
         window.addEventListener('keydown', (e) => {
             if (e.code === 'Space' || e.code === 'ArrowUp') {
+                if (document.activeElement && (document.activeElement.tagName === 'INPUT')) return;
                 e.preventDefault();
                 if (gameState === 'PLAYING') {
                     player.jump();
@@ -3387,50 +4128,45 @@
             updateWorldUI();
         });
 
-        // Eventos Modal Personalización (Skins / Estelas)
         openSkinsBtn.addEventListener('click', (e) => {
             e.stopPropagation();
             sound.playSelect();
             buildCustomizationGrid();
-            skinsModal.classList.remove('hidden');
+            showScreen('SKINS');
         });
         tabSkinsBtn.addEventListener('click', () => { activeCustomTab = 'SKINS'; sound.playSelect(); buildCustomizationGrid(); });
         tabTrailsBtn.addEventListener('click', () => { activeCustomTab = 'TRAILS'; sound.playSelect(); buildCustomizationGrid(); });
-        closeSkinsBtn.addEventListener('click', () => { sound.playSelect(); skinsModal.classList.add('hidden'); });
-        confirmSkinBtn.addEventListener('click', () => { sound.playSelect(); skinsModal.classList.add('hidden'); });
+        closeSkinsBtn.addEventListener('click', () => { sound.playSelect(); showScreen('MENU'); });
+        confirmSkinBtn.addEventListener('click', () => { sound.playSelect(); showScreen('MENU'); });
 
-        // Eventos Modal Misiones
         openMissionsBtn.addEventListener('click', (e) => {
             e.stopPropagation();
             sound.playSelect();
             renderMissionsModal();
-            missionsModal.classList.remove('hidden');
+            showScreen('MISSIONS');
         });
-        closeMissionsBtn.addEventListener('click', () => { sound.playSelect(); missionsModal.classList.add('hidden'); });
-        doneMissionsBtn.addEventListener('click', () => { sound.playSelect(); missionsModal.classList.add('hidden'); });
+        closeMissionsBtn.addEventListener('click', () => { sound.playSelect(); showScreen('MENU'); });
+        doneMissionsBtn.addEventListener('click', () => { sound.playSelect(); showScreen('MENU'); });
 
-        // Eventos Modal Cofre
         openChestBtn.addEventListener('click', (e) => {
             e.stopPropagation();
             sound.playSelect();
             chestVisualBox.textContent = '🎁';
             chestRewardResult.classList.add('hidden');
-            chestModal.classList.remove('hidden');
+            showScreen('CHEST');
         });
-        closeChestBtn.addEventListener('click', () => { sound.playSelect(); chestModal.classList.add('hidden'); });
+        closeChestBtn.addEventListener('click', () => { sound.playSelect(); showScreen('MENU'); });
         buyChestBtn.addEventListener('click', (e) => { e.stopPropagation(); openMysteryChest(); });
 
-        // Eventos Modal Recompensa Diaria
         openDailyBtn.addEventListener('click', (e) => {
             e.stopPropagation();
             sound.playSelect();
             updateDailyUI();
-            dailyModal.classList.remove('hidden');
+            showScreen('DAILY');
         });
-        closeDailyBtn.addEventListener('click', () => { sound.playSelect(); dailyModal.classList.add('hidden'); });
+        closeDailyBtn.addEventListener('click', () => { sound.playSelect(); showScreen('MENU'); });
         claimDailyBtn.addEventListener('click', (e) => { e.stopPropagation(); claimDailyReward(); });
 
-        // Eventos Modal Calendario de Adviento (bloqueado antes del 1 de diciembre)
         openAdventBtn.addEventListener('click', (e) => {
             e.stopPropagation();
             const st = getAdventStatus();
@@ -3444,12 +4180,11 @@
             }
             sound.playSelect();
             renderAdventModal();
-            adventModal.classList.remove('hidden');
+            showScreen('ADVENT');
         });
-        closeAdventBtn.addEventListener('click', () => { sound.playSelect(); adventModal.classList.add('hidden'); });
-        doneAdventBtn.addEventListener('click', () => { sound.playSelect(); adventModal.classList.add('hidden'); });
+        closeAdventBtn.addEventListener('click', () => { sound.playSelect(); showScreen('MENU'); });
+        doneAdventBtn.addEventListener('click', () => { sound.playSelect(); showScreen('MENU'); });
 
-        // Eventos Modal Competitivo 1v1
         openCompBtn.addEventListener('click', (e) => {
             e.stopPropagation();
             sound.playSelect();
@@ -3461,13 +4196,24 @@
             openCompetitiveLobby();
         });
         closeCompBtn.addEventListener('click', () => {
-            if (matchmakingTimer) clearTimeout(matchmakingTimer);
+            cleanupMatchmakingListeners();
             sound.playSelect();
-            compModal.classList.add('hidden');
+            showScreen('MENU');
         });
-        findMatchBtn.addEventListener('click', (e) => { e.stopPropagation(); startMatchmaking(); });
-        compPlayAgainBtn.addEventListener('click', (e) => { e.stopPropagation(); startMatchmaking(); });
-        compBackMenuBtn.addEventListener('click', (e) => { sound.playSelect(); compModal.classList.add('hidden'); });
+        findMatchBtn.addEventListener('click', (e) => { e.stopPropagation(); startOnlineMatchmaking(); });
+        playBotFallbackBtn.addEventListener('click', (e) => { e.stopPropagation(); startBotMatch(); });
+        cancelMatchmakingBtn.addEventListener('click', (e) => {
+            e.stopPropagation();
+            cleanupMatchmakingListeners();
+            sound.playSelect();
+            openCompetitiveLobby();
+        });
+        compPlayAgainBtn.addEventListener('click', (e) => { e.stopPropagation(); startOnlineMatchmaking(); });
+        compBackMenuBtn.addEventListener('click', (e) => {
+            cleanupMatchmakingListeners();
+            sound.playSelect();
+            showScreen('MENU');
+        });
 
         playBtn.addEventListener('click', (e) => { e.stopPropagation(); startGame(); });
 
@@ -3481,20 +4227,10 @@
         window.addEventListener('resize', resizeCanvas);
 
         window.onload = function () {
-            bestScoreDisplay.textContent = bestScore;
-            updateXpUI();
-            updateCoinsUI();
-            updateMissionsNotification();
-            updateDailyUI();
-            updateAdventButtonStatus();
-            updateCompetitiveUI();
-            updateWorldUI();
-            buildCustomizationGrid();
             resizeCanvas();
             player.reset();
             requestAnimationFrame(gameLoop);
-
-            // Actualizar contador del Calendario de Adviento cada minuto
+            runInitialLoadingSequence();
             setInterval(updateAdventButtonStatus, 60000);
         };
     </script>
