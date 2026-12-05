@@ -1,3 +1,4 @@
+
 <!DOCTYPE html>
 <html lang="es">
 <head>
@@ -137,19 +138,76 @@
         .rank-sbl-glow {
             animation: sblShimmer 1.8s infinite ease-in-out;
         }
-        @keyframes spinOrbit {
-            0% { transform: rotate(0deg); }
-            100% { transform: rotate(360deg); }
+        @keyframes realisticSkyDrop {
+            0% {
+                opacity: 0;
+                transform: translate3d(0, -140vh, 0) scale(1.75) rotateX(48deg) rotateZ(-6deg);
+                filter: blur(12px) brightness(1.6);
+            }
+            55% {
+                opacity: 1;
+                transform: translate3d(0, 12px, 0) scale(0.95) rotateX(-8deg) rotateZ(1.5deg);
+                filter: blur(0.4px) brightness(1.15);
+            }
+            72% {
+                transform: translate3d(0, -7px, 0) scale(1.03) rotateX(4deg) rotateZ(-0.5deg);
+                filter: blur(0px) brightness(1);
+            }
+            86% {
+                transform: translate3d(0, 3px, 0) scale(0.99) rotateX(-1deg) rotateZ(0deg);
+            }
+            100% {
+                opacity: 1;
+                transform: translate3d(0, 0, 0) scale(1) rotateX(0deg) rotateZ(0deg);
+                filter: blur(0px) brightness(1);
+            }
         }
-        @keyframes spinReverse {
-            0% { transform: rotate(360deg); }
-            100% { transform: rotate(0deg); }
+        .sky-letter {
+            display: inline-block;
+            opacity: 0;
+            transform-style: preserve-3d;
+            will-change: transform, opacity, filter;
+            animation: realisticSkyDrop 0.85s cubic-bezier(0.22, 1, 0.36, 1) forwards;
         }
-        .orbit-ring-1 {
-            animation: spinOrbit 3.2s linear infinite;
+        .presents-text-3d {
+            color: #f8fafc;
+            text-shadow:
+                0 1px 0 #cbd5e1,
+                0 2px 0 #94a3b8,
+                0 3px 0 #64748b,
+                0 4px 0 #475569,
+                0 8px 18px rgba(0, 0, 0, 0.95),
+                0 0 22px rgba(255, 255, 255, 0.35);
         }
-        .orbit-ring-2 {
-            animation: spinReverse 4.5s linear infinite;
+        .title-text-3d {
+            background: linear-gradient(180deg, #ffffff 0%, #fde047 30%, #38bdf8 68%, #e879f9 100%);
+            -webkit-background-clip: text;
+            background-clip: text;
+            color: transparent;
+            filter: drop-shadow(0 4px 0 rgba(15, 23, 42, 0.95))
+                    drop-shadow(0 10px 24px rgba(0, 243, 255, 0.55));
+        }
+        @keyframes shockwaveExpand {
+            0% {
+                opacity: 0.85;
+                transform: translate(-50%, -50%) scale(0.2);
+            }
+            100% {
+                opacity: 0;
+                transform: translate(-50%, -50%) scale(2.6);
+            }
+        }
+        .impact-shockwave {
+            position: absolute;
+            left: 50%;
+            top: 50%;
+            width: 240px;
+            height: 44px;
+            border-radius: 9999px;
+            border: 2px solid rgba(255, 255, 255, 0.45);
+            box-shadow: 0 0 25px rgba(0, 243, 255, 0.4);
+            pointer-events: none;
+            animation: shockwaveExpand 0.9s cubic-bezier(0.16, 1, 0.3, 1) forwards;
         }
     </style>
 </head>
@@ -159,37 +217,18 @@
     <canvas id="gameCanvas"></canvas>
 
     <!-- ==========================================
-         PANTALLA 0: PANTALLA DE CARGA INICIAL ANIMADA
+         PANTALLA 0: INTRO CINEMATOGRÁFICA NEGRO PURO
          ========================================== -->
-    <div id="loadingScreen" class="fixed inset-0 z-50 bg-[#050812] flex flex-col items-center justify-center p-6 transition-opacity duration-500">
-        <!-- Partículas decorativas en canvas de carga -->
-        <canvas id="loadingBgCanvas" class="fixed inset-0 w-full h-full pointer-events-none"></canvas>
+    <div id="loadingScreen" class="fixed inset-0 z-50 bg-black flex flex-col items-center justify-center p-6 overflow-hidden transition-opacity duration-700" style="perspective: 900px;">
+        <!-- Canvas para destellos y partículas de impacto al caer las letras -->
+        <canvas id="loadingFxCanvas" class="fixed inset-0 w-full h-full pointer-events-none"></canvas>
 
-        <div class="relative z-10 flex flex-col items-center max-w-sm w-full text-center">
-            <!-- Núcleo orbital animado -->
-            <div class="relative w-32 h-32 mb-6 flex items-center justify-center">
-                <div class="absolute inset-0 rounded-full border-2 border-dashed border-cyan-400/50 orbit-ring-1"></div>
-                <div class="absolute inset-3 rounded-full border-2 border-t-fuchsia-500 border-r-amber-400 border-b-transparent border-l-transparent orbit-ring-2"></div>
-                <div class="w-20 h-20 rounded-full bg-gradient-to-br from-cyan-400 via-blue-600 to-fuchsia-600 shadow-[0_0_35px_rgba(0,243,255,0.65)] flex items-center justify-center">
-                    <canvas id="loadingBallCanvas" width="76" height="76"></canvas>
-                </div>
-            </div>
+        <div class="relative z-10 flex flex-col items-center justify-center w-full max-w-2xl text-center select-none">
+            <!-- Primera línea: C de Clemen Presents -->
+            <div id="introLine1" class="relative font-arcade text-xl sm:text-3xl md:text-4xl font-extrabold tracking-widest uppercase min-h-[2.75rem] flex flex-wrap items-center justify-center"></div>
 
-            <span class="px-3 py-0.5 rounded-full bg-cyan-500/15 border border-cyan-400/30 text-cyan-300 text-[10px] font-bold tracking-widest uppercase mb-2">
-                Edición Online &amp; Adviento
-            </span>
-            <h1 class="font-arcade text-3xl sm:text-4xl font-black tracking-tight text-transparent bg-clip-text bg-gradient-to-r from-amber-300 via-cyan-300 to-fuchsia-400 drop-shadow-[0_0_20px_rgba(0,243,255,0.5)] mb-6">
-                SUPER BALLS
-            </h1>
-
-            <!-- Barra de progreso -->
-            <div class="w-full bg-slate-900/90 border border-cyan-500/30 rounded-full h-3.5 p-0.5 overflow-hidden shadow-inner mb-2">
-                <div id="loadingBarFill" class="h-full rounded-full bg-gradient-to-r from-cyan-400 via-sky-400 to-fuchsia-500 transition-all duration-150" style="width: 0%;"></div>
-            </div>
-            <div class="w-full flex justify-between items-center text-[11px] font-semibold">
-                <span id="loadingStatusText" class="text-slate-300">Cargando motores arcade...</span>
-                <span id="loadingPercentText" class="font-arcade text-cyan-300 font-bold">0%</span>
-            </div>
+            <!-- Segunda línea (2 segundos más tarde, un poco más abajo): Super Balls -->
+            <div id="introLine2" class="relative mt-6 sm:mt-8 font-arcade text-4xl sm:text-6xl md:text-7xl font-black tracking-wider uppercase min-h-[4.5rem] flex flex-wrap items-center justify-center"></div>
         </div>
     </div>
 
@@ -445,9 +484,9 @@
                 <button id="playBtn" class="btn-play py-3 px-3 rounded-2xl font-arcade font-extrabold text-sm sm:text-base text-slate-950 tracking-wider uppercase cursor-pointer">
                     JUGAR
                 </button>
-                <button id="openCompBtn" class="btn-comp py-3 px-3 rounded-2xl font-arcade font-extrabold text-xs sm:text-sm text-white tracking-wider uppercase cursor-pointer flex items-center justify-center gap-1.5">
-                    <span>⚔️</span>
-                    <span>COMPETITIVO</span>
+                <button id="openCompBtn" disabled aria-disabled="true" class="py-3 px-3 rounded-2xl font-arcade font-extrabold text-[11px] sm:text-xs text-amber-200/85 bg-slate-900/90 border border-amber-500/45 tracking-wider uppercase cursor-not-allowed opacity-80 flex flex-col items-center justify-center leading-tight">
+                    <span>🛠️ COMPETITIVO</span>
+                    <span class="text-[9px] font-sans font-bold text-amber-300 tracking-normal mt-0.5">En mantenimiento</span>
                 </button>
             </div>
 
@@ -1287,13 +1326,10 @@
         const sound = new SoundEngine();
 
         const loadingScreen = document.getElementById('loadingScreen');
-        const loadingBgCanvas = document.getElementById('loadingBgCanvas');
-        const loadingBgCtx = loadingBgCanvas.getContext('2d');
-        const loadingBallCanvas = document.getElementById('loadingBallCanvas');
-        const loadingBallCtx = loadingBallCanvas.getContext('2d');
-        const loadingBarFill = document.getElementById('loadingBarFill');
-        const loadingStatusText = document.getElementById('loadingStatusText');
-        const loadingPercentText = document.getElementById('loadingPercentText');
+        const loadingFxCanvas = document.getElementById('loadingFxCanvas');
+        const loadingFxCtx = loadingFxCanvas.getContext('2d');
+        const introLine1 = document.getElementById('introLine1');
+        const introLine2 = document.getElementById('introLine2');
 
         const authScreen = document.getElementById('authScreen');
         const authTabLogin = document.getElementById('authTabLogin');
@@ -2212,6 +2248,9 @@
 
         function openCompetitiveLobby() {
             cleanupMatchmakingListeners();
+            showCompetitiveMaintenanceNotice();
+            showScreen('MENU');
+            return;
             updateCompetitiveUI();
             compLobbyView.classList.remove('hidden');
             compSearchingView.classList.add('hidden');
@@ -3847,55 +3886,139 @@
         // 14. PANTALLA DE CARGA INICIAL Y FLUJO AUTH
         // ==========================================
         function runInitialLoadingSequence() {
-            const loadingSteps = [
-                { pct: 24, msg: 'Inicializando físicas y partículas...' },
-                { pct: 52, msg: 'Preparando mundos y jefes...' },
-                { pct: 78, msg: 'Conectando salas competitivas online...' },
-                { pct: 100, msg: '¡Listo para saltar!' }
-            ];
-            let stepIdx = 0;
-            let ballRot = 0;
+            loadingFxCanvas.width = window.innerWidth;
+            loadingFxCanvas.height = window.innerHeight;
 
-            loadingBgCanvas.width = window.innerWidth;
-            loadingBgCanvas.height = window.innerHeight;
-            const stars = Array.from({ length: 45 }, () => ({
-                x: Math.random() * loadingBgCanvas.width,
-                y: Math.random() * loadingBgCanvas.height,
-                r: Math.random() * 2 + 0.5,
-                v: Math.random() * 40 + 15
-            }));
+            const impactSparks = [];
+            let screenBumpY = 0;
 
-            const animId = setInterval(() => {
-                ballRot += 0.14;
-                loadingBallCtx.clearRect(0, 0, 76, 76);
-                renderBallSkin(loadingBallCtx, 'football', 38, 38, 26, ballRot, ballRot * 2);
-
-                loadingBgCtx.clearRect(0, 0, loadingBgCanvas.width, loadingBgCanvas.height);
-                loadingBgCtx.fillStyle = 'rgba(0, 243, 255, 0.35)';
-                stars.forEach(s => {
-                    s.x -= s.v * 0.03;
-                    if (s.x < 0) s.x = loadingBgCanvas.width;
-                    loadingBgCtx.beginPath(); loadingBgCtx.arc(s.x, s.y, s.r, 0, Math.PI * 2); loadingBgCtx.fill();
-                });
-            }, 30);
-
-            const stepTimer = setInterval(() => {
-                if (stepIdx < loadingSteps.length) {
-                    const st = loadingSteps[stepIdx];
-                    loadingBarFill.style.width = `${st.pct}%`;
-                    loadingPercentText.textContent = `${st.pct}%`;
-                    loadingStatusText.textContent = st.msg;
-                    stepIdx++;
-                } else {
-                    clearInterval(stepTimer);
-                    clearInterval(animId);
-                    loadingScreen.classList.add('opacity-0', 'pointer-events-none');
-                    setTimeout(() => {
-                        loadingScreen.classList.add('hidden');
-                        proceedAfterLoading();
-                    }, 480);
+            function spawnLetterImpact(x, y, palette) {
+                screenBumpY = 5;
+                for (let i = 0; i < 12; i++) {
+                    const angle = -Math.PI + Math.random() * Math.PI;
+                    const speed = 60 + Math.random() * 190;
+                    impactSparks.push({
+                        x: x + (Math.random() - 0.5) * 14,
+                        y: y + 8,
+                        vx: Math.cos(angle) * speed,
+                        vy: Math.sin(angle) * speed - 30,
+                        size: 1.5 + Math.random() * 2.5,
+                        alpha: 1,
+                        color: palette[Math.floor(Math.random() * palette.length)]
+                    });
                 }
-            }, 420);
+            }
+
+            function dropTextFromSky(container, text, styleClass, startDelayMs, charStepMs, sparkPalette) {
+                container.innerHTML = '';
+                const chars = Array.from(text);
+
+                chars.forEach((ch, idx) => {
+                    const span = document.createElement('span');
+                    if (ch === ' ') {
+                        span.innerHTML = '&nbsp;';
+                        span.className = 'inline-block w-2.5 sm:w-4';
+                    } else {
+                        span.textContent = ch;
+                        span.className = `sky-letter ${styleClass}`;
+                        const delay = startDelayMs + idx * charStepMs;
+                        span.style.animationDelay = `${delay}ms`;
+
+                        // Chispas realistas justo cuando la letra golpea su posición (55% de 850ms ≈ 465ms)
+                        setTimeout(() => {
+                            if (loadingScreen.classList.contains('hidden')) return;
+                            const rect = span.getBoundingClientRect();
+                            if (rect.width > 0) {
+                                spawnLetterImpact(rect.left + rect.width / 2, rect.bottom - 6, sparkPalette);
+                            }
+                        }, delay + 465);
+                    }
+                    container.appendChild(span);
+                });
+
+                // Onda expansiva sutil al aterrizar la palabra completa
+                const totalLandTime = startDelayMs + chars.length * charStepMs + 460;
+                setTimeout(() => {
+                    if (loadingScreen.classList.contains('hidden')) return;
+                    const wave = document.createElement('div');
+                    wave.className = 'impact-shockwave';
+                    container.appendChild(wave);
+                    setTimeout(() => wave.remove(), 950);
+                }, totalLandTime);
+            }
+
+            let fxRunning = true;
+            let lastFxTime = performance.now();
+            function renderIntroFx(now) {
+                if (!fxRunning) return;
+                const dt = Math.min((now - lastFxTime) / 1000, 0.05);
+                lastFxTime = now;
+
+                loadingFxCtx.clearRect(0, 0, loadingFxCanvas.width, loadingFxCanvas.height);
+
+                if (screenBumpY > 0.1) {
+                    loadingScreen.style.transform = `translateY(${screenBumpY}px)`;
+                    screenBumpY *= 0.72;
+                } else if (screenBumpY !== 0) {
+                    screenBumpY = 0;
+                    loadingScreen.style.transform = 'translateY(0px)';
+                }
+
+                for (let i = impactSparks.length - 1; i >= 0; i--) {
+                    const p = impactSparks[i];
+                    p.x += p.vx * dt;
+                    p.y += p.vy * dt;
+                    p.vy += 420 * dt; // gravedad realista en las chispas
+                    p.alpha -= 1.55 * dt;
+
+                    if (p.alpha <= 0) {
+                        impactSparks.splice(i, 1);
+                        continue;
+                    }
+                    loadingFxCtx.save();
+                    loadingFxCtx.globalAlpha = Math.max(0, p.alpha);
+                    loadingFxCtx.fillStyle = p.color;
+                    loadingFxCtx.shadowColor = p.color;
+                    loadingFxCtx.shadowBlur = 8;
+                    loadingFxCtx.beginPath();
+                    loadingFxCtx.arc(p.x, p.y, p.size, 0, Math.PI * 2);
+                    loadingFxCtx.fill();
+                    loadingFxCtx.restore();
+                }
+
+                requestAnimationFrame(renderIntroFx);
+            }
+            requestAnimationFrame(renderIntroFx);
+
+            // 1. Caen del cielo las letras de "C de Clemen Presents"
+            dropTextFromSky(
+                introLine1,
+                'C de Clemen Presents',
+                'presents-text-3d',
+                150,
+                48,
+                ['#ffffff', '#94a3b8', '#38bdf8']
+            );
+
+            // 2. Exactamente 2 segundos más tarde caen del cielo las letras de "Super Balls" un poco más abajo
+            dropTextFromSky(
+                introLine2,
+                'Super Balls',
+                'title-text-3d',
+                2150,
+                65,
+                ['#00f3ff', '#facc15', '#e879f9', '#ffffff']
+            );
+
+            // 3. Tras terminar ambas animaciones y dejar disfrutar el título, entra al juego
+            setTimeout(() => {
+                loadingScreen.classList.add('opacity-0', 'pointer-events-none');
+                setTimeout(() => {
+                    fxRunning = false;
+                    loadingScreen.classList.add('hidden');
+                    proceedAfterLoading();
+                }, 650);
+            }, 4600);
         }
 
         function proceedAfterLoading() {
@@ -4185,16 +4308,14 @@
         closeAdventBtn.addEventListener('click', () => { sound.playSelect(); showScreen('MENU'); });
         doneAdventBtn.addEventListener('click', () => { sound.playSelect(); showScreen('MENU'); });
 
-        openCompBtn.addEventListener('click', (e) => {
-            e.stopPropagation();
-            sound.playSelect();
-            openCompetitiveLobby();
-        });
-        menuRankPill.addEventListener('click', (e) => {
-            e.stopPropagation();
-            sound.playSelect();
-            openCompetitiveLobby();
-        });
+        function showCompetitiveMaintenanceNotice(e) {
+            if (e) e.stopPropagation();
+            sound.playLocked();
+            showBanner('COMPETITIVO EN MANTENIMIENTO', 'El modo competitivo 1v1 está desactivado temporalmente por mantenimiento', 'warning');
+        }
+
+        openCompBtn.addEventListener('click', showCompetitiveMaintenanceNotice);
+        menuRankPill.addEventListener('click', showCompetitiveMaintenanceNotice);
         closeCompBtn.addEventListener('click', () => {
             cleanupMatchmakingListeners();
             sound.playSelect();
