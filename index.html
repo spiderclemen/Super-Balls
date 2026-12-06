@@ -1,3 +1,4 @@
+
 <!DOCTYPE html>
 <html lang="es">
 <head>
@@ -221,6 +222,111 @@
             pointer-events: none;
             transform: rotate(-14deg);
             filter: drop-shadow(0 3px 6px rgba(0, 0, 0, 0.75));
+        }
+
+        /* ==========================================
+           CALENDARIO DE ADVIENTO REALISTA (CASITA 3D)
+           ========================================== */
+        .advent-house-shell {
+            background: linear-gradient(180deg, #450a0a 0%, #7f1d1d 35%, #4c0519 100%);
+            border: 2px solid #facc15;
+            box-shadow: 0 25px 60px rgba(0, 0, 0, 0.9), inset 0 0 35px rgba(250, 204, 21, 0.18);
+            position: relative;
+        }
+        .advent-roof {
+            background: linear-gradient(135deg, #991b1b 0%, #dc2626 50%, #7f1d1d 100%);
+            clip-path: polygon(50% 0%, 100% 100%, 0% 100%);
+            border-bottom: 4px solid #f8fafc;
+            position: relative;
+        }
+        .advent-snow-trim {
+            background: linear-gradient(180deg, #ffffff 0%, #e0f2fe 70%, #bae6fd 100%);
+            box-shadow: 0 4px 10px rgba(0, 0, 0, 0.45);
+        }
+        .advent-door-slot {
+            perspective: 750px;
+            position: relative;
+            aspect-ratio: 1 / 1.05;
+        }
+        .advent-pocket-interior {
+            position: absolute;
+            inset: 2px;
+            border-radius: 10px;
+            background: radial-gradient(circle at center, #78350f 0%, #451a03 75%, #270e02 100%);
+            box-shadow: inset 0 4px 10px rgba(0, 0, 0, 0.85), inset 0 0 8px rgba(251, 191, 36, 0.25);
+            border: 1px solid rgba(251, 191, 36, 0.35);
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            justify-content: center;
+            padding: 2px;
+            overflow: hidden;
+        }
+        .advent-door-leaf {
+            position: absolute;
+            inset: 0;
+            border-radius: 10px;
+            transform-origin: left center;
+            transform-style: preserve-3d;
+            transition: transform 0.75s cubic-bezier(0.25, 0.9, 0.3, 1.15), box-shadow 0.4s ease;
+            border: 1.5px dashed rgba(254, 240, 138, 0.75);
+            box-shadow: 2px 3px 8px rgba(0, 0, 0, 0.65), inset 0 1px 1px rgba(255, 255, 255, 0.35);
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            justify-content: center;
+            backface-visibility: visible;
+        }
+        .advent-door-leaf.door-red {
+            background: linear-gradient(145deg, #dc2626 0%, #991b1b 100%);
+        }
+        .advent-door-leaf.door-green {
+            background: linear-gradient(145deg, #15803d 0%, #14532d 100%);
+        }
+        .advent-door-leaf.door-gold {
+            background: linear-gradient(145deg, #d97706 0%, #92400e 100%);
+            border-style: solid;
+            border-color: #fde047;
+        }
+        .advent-door-leaf.door-open {
+            transform: rotateY(-118deg);
+            box-shadow: -4px 4px 12px rgba(0, 0, 0, 0.75);
+            pointer-events: none;
+        }
+        .advent-door-ready {
+            animation: adventReadyPulse 1.8s infinite ease-in-out;
+        }
+        @keyframes adventReadyPulse {
+            0%, 100% {
+                box-shadow: 0 0 8px rgba(250, 204, 21, 0.55), inset 0 0 6px rgba(254, 240, 138, 0.4);
+            }
+            50% {
+                box-shadow: 0 0 20px rgba(250, 204, 21, 0.95), inset 0 0 12px rgba(254, 240, 138, 0.8);
+            }
+        }
+        .advent-door-handle {
+            position: absolute;
+            right: 5px;
+            top: 50%;
+            transform: translateY(-50%);
+            width: 5px;
+            height: 12px;
+            border-radius: 999px;
+            background: linear-gradient(180deg, #fef08a, #ca8a04);
+            box-shadow: 0 1px 2px rgba(0,0,0,0.6);
+        }
+        .choco-foil-wrap {
+            background: radial-gradient(circle at 30% 30%, #fde047 0%, #d97706 65%, #92400e 100%);
+            border: 1px solid #fef9c3;
+            box-shadow: 0 2px 5px rgba(0, 0, 0, 0.6);
+        }
+        @keyframes adventRevealPop {
+            0% { transform: scale(0.4) rotate(-12deg); opacity: 0; }
+            65% { transform: scale(1.1) rotate(3deg); opacity: 1; }
+            100% { transform: scale(1) rotate(0deg); opacity: 1; }
+        }
+        .animate-reveal-pop {
+            animation: adventRevealPop 0.5s cubic-bezier(0.22, 1, 0.36, 1) forwards;
         }
     </style>
 </head>
@@ -689,29 +795,70 @@
         </div>
     </div>
 
-    <!-- Modal 5: Calendario de Adviento (1 al 24 de Diciembre) -->
-    <div id="adventModal" class="fixed inset-0 flex items-center justify-center p-4 z-35 hidden bg-slate-950/85 backdrop-blur-sm">
-        <div class="glass-panel border-emerald-400/50 rounded-3xl p-5 sm:p-6 max-w-lg w-full flex flex-col max-h-[90vh]">
-            <div class="flex items-center justify-between mb-3 pb-3 border-b border-slate-700/70">
-                <div>
-                    <div class="flex items-center gap-2">
-                        <span class="text-xl">🎄</span>
-                        <h2 class="font-arcade text-lg sm:text-xl font-bold text-emerald-300">CALENDARIO DE ADVIENTO</h2>
-                    </div>
-                    <p class="text-xs text-slate-300">Abre una sorpresa cada día del 1 al 24 de diciembre</p>
+    <!-- Modal 5: Calendario de Adviento Realista (1 al 24 de Diciembre) -->
+    <div id="adventModal" class="fixed inset-0 flex items-center justify-center p-2.5 sm:p-4 z-35 hidden bg-slate-950/90 backdrop-blur-md">
+        <div class="w-full max-w-xl flex flex-col items-center max-h-[94vh]">
+            <!-- Tejado Nevado de la Casita de Adviento -->
+            <div class="w-[94%] h-12 sm:h-14 advent-roof flex flex-col items-center justify-end pb-1.5 shrink-0 shadow-lg">
+                <div class="flex items-center gap-1.5 bg-amber-950/80 border border-amber-300/60 px-3 py-0.5 rounded-full shadow">
+                    <span class="text-xs sm:text-sm">🎅</span>
+                    <span class="font-arcade text-[9px] sm:text-[10px] font-black tracking-widest text-amber-200 uppercase">Edición Especial Navidad</span>
+                    <span class="text-xs sm:text-sm">🦌</span>
                 </div>
-                <button id="closeAdventBtn" aria-label="Cerrar adviento" class="p-2 rounded-xl bg-slate-800/90 hover:bg-slate-700 text-slate-300 hover:text-white transition cursor-pointer">
-                    <svg xmlns="http://www.w3.org/2000/svg" class="h-5 w-5" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2.5">
-                        <path stroke-linecap="round" stroke-linejoin="round" d="M6 18L18 6M6 6l12 12" />
-                    </svg>
-                </button>
             </div>
+            <!-- Cornisa de nieve gruesa -->
+            <div class="w-[98%] h-3 rounded-full advent-snow-trim -mt-1 z-10 shrink-0"></div>
 
-            <div id="adventGrid" class="grid grid-cols-4 sm:grid-cols-6 gap-2 overflow-y-auto pr-1 py-1"></div>
+            <!-- Cuerpo Principal de Madera Roja y Dorada del Calendario -->
+            <div class="advent-house-shell rounded-b-3xl rounded-t-xl p-3.5 sm:p-5 w-full flex flex-col overflow-hidden -mt-0.5">
+                <!-- Guirnalda de luces y cabecera -->
+                <div class="flex items-center justify-between gap-2 mb-2.5 pb-2 border-b border-amber-300/30 shrink-0">
+                    <div class="text-left">
+                        <div class="flex items-center gap-1.5">
+                            <span class="text-lg sm:text-xl">🎄</span>
+                            <h2 class="font-arcade text-sm sm:text-lg font-black text-amber-200 tracking-wide drop-shadow">
+                                CALENDARIO DE ADVIENTO
+                            </h2>
+                        </div>
+                        <p id="adventHeaderSub" class="text-[11px] text-amber-100/85">
+                            Toca la ventanita del día para abrir su chocolatina y sorpresa
+                        </p>
+                    </div>
+                    <div class="flex items-center gap-2 shrink-0">
+                        <span id="adventProgressPill" class="px-2.5 py-1 rounded-xl bg-amber-950/80 border border-amber-400/50 font-arcade text-[10px] font-black text-amber-300">
+                            0 / 24
+                        </span>
+                        <button id="closeAdventBtn" aria-label="Cerrar adviento" class="p-2 rounded-xl bg-red-950/90 hover:bg-red-800 border border-amber-300/40 text-amber-200 hover:text-white transition cursor-pointer">
+                            <svg xmlns="http://www.w3.org/2000/svg" class="h-4 w-4" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2.5">
+                                <path stroke-linecap="round" stroke-linejoin="round" d="M6 18L18 6M6 6l12 12" />
+                            </svg>
+                        </button>
+                    </div>
+                </div>
 
-            <button id="doneAdventBtn" class="btn-secondary w-full py-3 mt-4 rounded-2xl font-arcade font-bold text-sm text-white uppercase tracking-wider cursor-pointer">
-                CERRAR
-            </button>
+                <!-- Tarjeta de última sorpresa descubierta al abrir una ventanita -->
+                <div id="adventRevealCard" class="hidden mb-2.5 rounded-2xl bg-gradient-to-r from-amber-950/90 via-red-950/90 to-amber-950/90 border border-amber-300/75 px-3 py-2 flex items-center justify-between gap-2 shadow-lg shrink-0">
+                    <div class="flex items-center gap-2.5 min-w-0">
+                        <div id="adventRevealChoco" class="w-9 h-9 rounded-xl choco-foil-wrap flex items-center justify-center text-lg shrink-0">🍫</div>
+                        <div class="text-left min-w-0">
+                            <span id="adventRevealDayTitle" class="font-arcade text-[10px] font-black text-amber-300 uppercase block">VENTANA DÍA 1 ABIERTA</span>
+                            <span id="adventRevealText" class="text-xs font-bold text-white truncate block">+28 Monedas + Chocolatina</span>
+                        </div>
+                    </div>
+                    <span class="text-[10px] font-arcade font-bold text-emerald-300 bg-emerald-950/80 border border-emerald-400/40 px-2 py-0.5 rounded-lg shrink-0">¡GUARDADO!</span>
+                </div>
+
+                <!-- Tablero de 24 Ventanitas Troqueladas Desordenadas como en un Calendario Real -->
+                <div id="adventGrid" class="grid grid-cols-4 sm:grid-cols-6 gap-2 sm:gap-2.5 overflow-y-auto pr-1 py-1"></div>
+
+                <!-- Pie nevado con botón cerrar -->
+                <div class="mt-3 pt-2 border-t border-amber-300/25 flex items-center justify-between gap-3 shrink-0">
+                    <span class="text-[10px] text-amber-100/80 hidden sm:inline">✨ Las puertas 12 y 24 esconden regalos exclusivos</span>
+                    <button id="doneAdventBtn" class="w-full sm:w-auto px-6 py-2.5 rounded-2xl font-arcade font-black text-xs text-red-950 bg-gradient-to-r from-amber-300 via-yellow-200 to-amber-400 hover:brightness-110 active:scale-95 transition uppercase tracking-wider cursor-pointer shadow-md ml-auto">
+                        CERRAR CALENDARIO
+                    </button>
+                </div>
+            </div>
         </div>
     </div>
 
@@ -2154,15 +2301,35 @@
             return { unlocked: false, currentDecDay: 0, msUntilDec1: diff };
         }
 
+        // Orden correlativo del 1 al 24 de izquierda a derecha y de arriba abajo
+        const ADVENT_DOOR_ORDER = [
+            1, 2, 3, 4, 5, 6,
+            7, 8, 9, 10, 11, 12,
+            13, 14, 15, 16, 17, 18,
+            19, 20, 21, 22, 23, 24
+        ];
+
+        const ADVENT_DOOR_MOTIFS = [
+            '⭐', '❄️', '🔔', '🕯️', '🦌', '🍪',
+            '🧦', '🎄', '⛄', '🎀', '🌟', '🛷',
+            '🍬', '🧣', '🎶', '🧸', '❄️', '🔔',
+            '🕯️', '⭐', '🍪', '🦌', '🌟', '🎅'
+        ];
+
+        const ADVENT_CHOCO_SHAPES = [
+            '🍫', '🍬', '🍪', '⭐', '🔔', '⛄', '🦌', '🎄'
+        ];
+
         function getAdventRewardForDay(day) {
-            if (day === 12) return { icon: '❄️', label: 'Estela Copos de Nieve', trailId: 'snow', coins: 40, xp: 100 };
-            if (day === 24) return { icon: '🎄', label: 'Skin Bola Navidad + 200 $', skinId: 'christmas', coins: 200, xp: 350 };
+            const choco = ADVENT_CHOCO_SHAPES[(day - 1) % ADVENT_CHOCO_SHAPES.length];
+            if (day === 12) return { icon: '❄️', choco: '❄️', label: 'Estela Copos de Nieve + 40 $', trailId: 'snow', coins: 40, xp: 100 };
+            if (day === 24) return { icon: '🎄', choco: '🎅', label: 'Skin Bola Navidad + 200 $', skinId: 'christmas', coins: 200, xp: 350 };
             if (day % 2 === 1) {
                 const c = 25 + day * 3;
-                return { icon: '💰', label: `+${c} Monedas`, coins: c, xp: 0 };
+                return { icon: '💰', choco, label: `+${c} Monedas`, coins: c, xp: 0 };
             } else {
                 const x = 80 + day * 10;
-                return { icon: '⚡', label: `+${x} XP`, coins: 0, xp: x };
+                return { icon: '⚡', choco, label: `+${x} XP`, coins: 0, xp: x };
             }
         }
 
@@ -2198,41 +2365,91 @@
             }
         }
 
+        let adventOpeningLock = false;
         function renderAdventModal() {
             const st = getAdventStatus();
             adventGrid.innerHTML = '';
 
-            for (let d = 1; d <= 24; d++) {
+            const progressPill = document.getElementById('adventProgressPill');
+            if (progressPill) {
+                progressPill.textContent = `${adventClaimedDays.length} / 24`;
+            }
+
+            ADVENT_DOOR_ORDER.forEach((d, gridIdx) => {
                 const isClaimed = adventClaimedDays.includes(d);
                 const isAvailable = st.unlocked && d <= st.currentDecDay && !isClaimed;
                 const rew = getAdventRewardForDay(d);
+                const motif = ADVENT_DOOR_MOTIFS[d - 1];
 
-                const cell = document.createElement('button');
-                cell.type = 'button';
-                cell.className = `rounded-xl p-2 border flex flex-col items-center justify-center gap-0.5 transition cursor-pointer ${
-                    isClaimed
-                        ? 'bg-emerald-950/50 border-emerald-500/40 opacity-75'
-                        : isAvailable
-                            ? 'bg-gradient-to-br from-rose-600/30 to-emerald-600/30 border-amber-400 shadow-[0_0_12px_rgba(251,191,36,0.35)] hover:scale-105'
-                            : 'bg-slate-900/85 border-slate-700/70 opacity-55'
-                }`;
+                const isSpecialDoor = d === 12 || d === 24;
+                const doorColorClass = isSpecialDoor
+                    ? 'door-gold'
+                    : (gridIdx % 2 === 0 ? 'door-red' : 'door-green');
 
-                cell.innerHTML = `
-                    <span class="font-arcade text-[10px] font-black ${isAvailable ? 'text-amber-300' : 'text-slate-400'}">${d} DIC</span>
-                    <span class="text-lg">${isClaimed ? '✅' : (isAvailable ? '🎁' : '🔒')}</span>
-                    <span class="text-[8px] font-semibold text-slate-300 truncate w-full text-center">${isClaimed ? 'Abierto' : (d === 12 || d === 24 ? 'Especial' : `Día ${d}`)}</span>
+                const slot = document.createElement('div');
+                slot.className = `advent-door-slot select-none ${isSpecialDoor ? 'ring-1 ring-amber-300/60 rounded-xl' : ''}`;
+
+                // Interior troquelado con molde de chocolatina dorada y premio
+                const interior = document.createElement('div');
+                interior.className = 'advent-pocket-interior';
+                interior.innerHTML = `
+                    <div class="w-7 h-7 sm:w-8 sm:h-8 rounded-full choco-foil-wrap flex items-center justify-center text-sm sm:text-base mb-0.5">
+                        ${rew.icon}
+                    </div>
+                    <span class="text-[8px] sm:text-[9px] font-extrabold text-amber-200 leading-tight text-center px-0.5 line-clamp-2">
+                        ${rew.label}
+                    </span>
                 `;
 
-                cell.addEventListener('click', () => {
-                    if (isClaimed) return;
+                // Puerta abatible de cartón navideño con bisagra izquierda y tirador dorado
+                const doorLeaf = document.createElement('button');
+                doorLeaf.type = 'button';
+                doorLeaf.className = `advent-door-leaf ${doorColorClass} ${isClaimed ? 'door-open' : ''} ${isAvailable ? 'advent-door-ready cursor-pointer hover:brightness-110' : (!isClaimed ? 'opacity-75 cursor-pointer' : '')}`;
+
+                doorLeaf.innerHTML = `
+                    <span class="text-[10px] sm:text-xs opacity-85 leading-none mb-0.5">${motif}</span>
+                    <span class="font-arcade text-base sm:text-lg font-black ${isSpecialDoor ? 'text-amber-100' : 'text-amber-200'} drop-shadow-[0_2px_3px_rgba(0,0,0,0.85)] leading-none">
+                        ${d}
+                    </span>
+                    <span class="text-[7px] font-bold uppercase tracking-wider ${isAvailable ? 'text-amber-200' : 'text-white/60'} mt-0.5">
+                        ${isAvailable ? 'ABRIR' : (isSpecialDoor ? 'ESPECIAL' : 'DIC')}
+                    </span>
+                    <span class="advent-door-handle"></span>
+                `;
+
+                doorLeaf.addEventListener('click', () => {
+                    if (isClaimed || adventOpeningLock) return;
                     if (!isAvailable) {
                         sound.playLocked();
-                        showBanner('CASILLA CERRADA', `Disponible el ${d} de diciembre`, 'warning');
+                        doorLeaf.classList.remove('shake-denied');
+                        void doorLeaf.offsetWidth;
+                        doorLeaf.classList.add('shake-denied');
+                        showBanner('VENTANA SELLADA', `Podrás abrir la puerta ${d} el ${d} de diciembre`, 'warning');
                         return;
                     }
+
+                    adventOpeningLock = true;
                     adventClaimedDays.push(d);
 
+                    // Efecto 3D de abrir la puertita de cartón
+                    doorLeaf.classList.remove('advent-door-ready');
+                    doorLeaf.classList.add('door-open');
                     sound.playLevelUp();
+
+                    // Mostrar tarjeta superior con la chocolatina y el regalo descubierto
+                    const revealCard = document.getElementById('adventRevealCard');
+                    const revealChoco = document.getElementById('adventRevealChoco');
+                    const revealDayTitle = document.getElementById('adventRevealDayTitle');
+                    const revealText = document.getElementById('adventRevealText');
+                    if (revealCard && revealChoco && revealDayTitle && revealText) {
+                        revealChoco.textContent = rew.choco;
+                        revealDayTitle.textContent = `PUERTA DÍA ${d} ABIERTA`;
+                        revealText.textContent = `${rew.label} + Chocolatina ${rew.choco}`;
+                        revealCard.classList.remove('hidden', 'animate-reveal-pop');
+                        void revealCard.offsetWidth;
+                        revealCard.classList.add('animate-reveal-pop');
+                    }
+
                     if (rew.coins) addCoins(rew.coins);
                     if (rew.xp) addXP(rew.xp, false);
                     if (rew.trailId && !unlockedSpecialTrails.includes(rew.trailId)) {
@@ -2246,12 +2463,18 @@
                     saveAllProgress();
                     buildCustomizationGrid();
                     updateAdventButtonStatus();
-                    renderAdventModal();
-                    showBanner(`¡ADVIENTO DÍA ${d}!`, rew.label, 'boss');
+                    showBanner(`🍫 ¡PUERTA ${d} ABIERTA!`, rew.label, 'boss');
+
+                    setTimeout(() => {
+                        adventOpeningLock = false;
+                        if (progressPill) progressPill.textContent = `${adventClaimedDays.length} / 24`;
+                    }, 780);
                 });
 
-                adventGrid.appendChild(cell);
-            }
+                slot.appendChild(interior);
+                slot.appendChild(doorLeaf);
+                adventGrid.appendChild(slot);
+            });
         }
 
         // ==========================================
