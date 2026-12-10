@@ -1,4 +1,3 @@
-
 <!DOCTYPE html>
 <html lang="es">
 <head>
@@ -328,6 +327,123 @@
         .animate-reveal-pop {
             animation: adventRevealPop 0.5s cubic-bezier(0.22, 1, 0.36, 1) forwards;
         }
+
+        /* ==========================================
+           TIENDA ESTILO ROCKET LEAGUE AAA (ITEM SHOP)
+           ========================================== */
+        .rl-shop-shell {
+            background:
+                radial-gradient(130% 85% at 50% 0%, rgba(251, 191, 36, 0.2) 0%, rgba(15, 23, 42, 0.97) 46%, rgba(5, 9, 20, 0.99) 100%);
+            border: 1.5px solid rgba(251, 191, 36, 0.5);
+            box-shadow:
+                0 28px 80px rgba(0, 0, 0, 0.94),
+                0 0 48px rgba(245, 158, 11, 0.2),
+                inset 0 1px 0 rgba(255, 255, 255, 0.16);
+        }
+        .rl-shop-header-bar {
+            background: linear-gradient(90deg, rgba(245, 158, 11, 0.22) 0%, rgba(30, 41, 59, 0.72) 50%, rgba(56, 189, 248, 0.18) 100%);
+            border-bottom: 1px solid rgba(251, 191, 36, 0.32);
+        }
+        .rl-tab-btn {
+            position: relative;
+            overflow: hidden;
+            transition: all 0.22s cubic-bezier(0.22, 1, 0.36, 1);
+        }
+        .rl-tab-btn.active {
+            background: linear-gradient(135deg, #fde047 0%, #f59e0b 55%, #ea580c 100%);
+            color: #090d16;
+            box-shadow: 0 4px 18px rgba(245, 158, 11, 0.48), inset 0 1px 0 rgba(255, 255, 255, 0.65);
+            transform: translateY(-1px);
+        }
+        .rl-item-card {
+            position: relative;
+            overflow: hidden;
+            border-radius: 1.25rem;
+            background: linear-gradient(165deg, rgba(30, 41, 59, 0.94) 0%, rgba(9, 14, 28, 0.99) 100%);
+            transition: transform 0.24s cubic-bezier(0.22, 1, 0.36, 1), box-shadow 0.24s ease, border-color 0.24s ease;
+        }
+        .rl-item-card::before {
+            content: '';
+            position: absolute;
+            top: 0; left: -120%;
+            width: 65%; height: 100%;
+            background: linear-gradient(115deg, transparent 0%, rgba(255, 255, 255, 0.14) 50%, transparent 100%);
+            transform: skewX(-20deg);
+            transition: left 0.65s ease;
+            pointer-events: none;
+            z-index: 2;
+        }
+        .rl-item-card:hover {
+            transform: translateY(-4px) scale(1.015);
+        }
+        .rl-item-card:hover::before {
+            left: 155%;
+        }
+        .rl-card-raro {
+            border: 1.5px solid rgba(56, 189, 248, 0.65);
+            box-shadow: 0 10px 26px rgba(2, 132, 199, 0.24), inset 0 0 24px rgba(56, 189, 248, 0.14);
+        }
+        .rl-card-raro:hover {
+            box-shadow: 0 14px 34px rgba(56, 189, 248, 0.42), inset 0 0 30px rgba(56, 189, 248, 0.22);
+        }
+        .rl-card-epico {
+            border: 1.5px solid rgba(192, 132, 252, 0.72);
+            box-shadow: 0 10px 26px rgba(147, 51, 234, 0.28), inset 0 0 26px rgba(168, 85, 247, 0.16);
+        }
+        .rl-card-epico:hover {
+            box-shadow: 0 14px 36px rgba(192, 132, 252, 0.45), inset 0 0 34px rgba(168, 85, 247, 0.26);
+        }
+        .rl-card-legendario {
+            border: 1.5px solid rgba(250, 204, 21, 0.85);
+            box-shadow: 0 10px 30px rgba(245, 158, 11, 0.32), inset 0 0 28px rgba(250, 204, 21, 0.2);
+        }
+        .rl-card-legendario:hover {
+            box-shadow: 0 16px 40px rgba(250, 204, 21, 0.52), inset 0 0 36px rgba(250, 204, 21, 0.28);
+        }
+        .rl-pedestal-stage {
+            position: relative;
+            width: 100%;
+            height: 114px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            border-radius: 0.95rem;
+            background: radial-gradient(circle at 50% 45%, rgba(255, 255, 255, 0.08) 0%, rgba(9, 13, 22, 0.72) 78%);
+            border: 1px solid rgba(255, 255, 255, 0.07);
+            overflow: hidden;
+        }
+        .rl-pedestal-ring {
+            position: absolute;
+            bottom: 10px;
+            width: 82px;
+            height: 16px;
+            border-radius: 9999px;
+            border: 2px solid currentColor;
+            opacity: 0.6;
+            box-shadow: 0 0 16px currentColor;
+            transform: perspective(140px) rotateX(62deg);
+            pointer-events: none;
+        }
+        @keyframes rlFloatShowcase {
+            0%, 100% { transform: translateY(0px); }
+            50% { transform: translateY(-5px); }
+        }
+        .rl-float-item {
+            animation: rlFloatShowcase 2.8s ease-in-out infinite;
+        }
+        .rl-buy-btn {
+            background: linear-gradient(135deg, #fde047 0%, #f59e0b 50%, #ea580c 100%);
+            box-shadow: 0 4px 15px rgba(245, 158, 11, 0.38), inset 0 1px 0 rgba(255, 255, 255, 0.65);
+            transition: all 0.18s ease;
+        }
+        .rl-buy-btn:hover {
+            filter: brightness(1.08);
+            transform: translateY(-1px);
+            box-shadow: 0 6px 22px rgba(245, 158, 11, 0.56), inset 0 1px 0 rgba(255, 255, 255, 0.78);
+        }
+        .rl-buy-btn:active {
+            transform: scale(0.97);
+        }
     </style>
 </head>
 <body class="relative text-white">
@@ -611,11 +727,16 @@
                 </button>
             </div>
 
-            <!-- Fila 1 de botones secundarios: SKINS, MISIONES, COFRE -->
-            <div class="grid grid-cols-3 gap-2 w-full mb-2">
-                <button id="openSkinsBtn" class="btn-secondary py-2 px-2 rounded-2xl font-arcade font-bold text-[11px] text-cyan-300 tracking-wide uppercase cursor-pointer flex flex-col items-center justify-center gap-0.5">
+            <!-- Fila 1 de botones secundarios: SKINS, TIENDA, MISIONES, COFRE -->
+            <div class="grid grid-cols-4 gap-1.5 w-full mb-2">
+                <button id="openSkinsBtn" class="btn-secondary py-2 px-1.5 rounded-2xl font-arcade font-bold text-[10px] sm:text-[11px] text-cyan-300 tracking-wide uppercase cursor-pointer flex flex-col items-center justify-center gap-0.5">
                     <span class="text-sm leading-none">🎨</span>
                     <span>SKINS</span>
+                </button>
+                <button id="openShopBtn" class="btn-secondary py-2 px-1.5 rounded-2xl font-arcade font-bold text-[10px] sm:text-[11px] text-amber-300 border-amber-400/50 tracking-wide uppercase cursor-pointer flex flex-col items-center justify-center gap-0.5 relative">
+                    <span class="absolute top-1 right-1 text-[7px] bg-amber-400 text-slate-950 font-black px-1 rounded">NEW</span>
+                    <span class="text-sm leading-none">🛒</span>
+                    <span>TIENDA</span>
                 </button>
                 <button id="openMissionsBtn" class="btn-secondary py-2 px-2 rounded-2xl font-arcade font-bold text-[11px] text-emerald-300 tracking-wide uppercase cursor-pointer flex flex-col items-center justify-center gap-0.5 relative">
                     <span id="missionsReadyDot" class="hidden absolute top-1.5 right-2 w-2 h-2 rounded-full bg-emerald-400 animate-ping"></span>
@@ -714,6 +835,69 @@
             <button id="confirmSkinBtn" class="btn-play w-full py-3 mt-4 rounded-2xl font-arcade font-bold text-base text-slate-950 uppercase tracking-wider cursor-pointer">
                 LISTO
             </button>
+        </div>
+    </div>
+
+    <!-- Modal Tienda Estilo Rocket League (3 Ventanas: Bolas, Estelas, Lotes) -->
+    <div id="shopModal" class="fixed inset-0 flex items-center justify-center p-2.5 sm:p-5 z-35 hidden bg-slate-950/90 backdrop-blur-md">
+        <div class="rl-shop-shell rounded-3xl max-w-3xl w-full flex flex-col max-h-[92vh] overflow-hidden">
+            <!-- Cabecera estilo Rocket League Item Shop -->
+            <div class="rl-shop-header-bar px-4 sm:px-6 py-3.5 sm:py-4 flex items-center justify-between gap-3">
+                <div class="flex items-center gap-3">
+                    <div class="w-11 h-11 sm:w-12 sm:h-12 rounded-2xl bg-gradient-to-br from-yellow-300 via-amber-400 to-orange-500 text-slate-950 flex items-center justify-center text-2xl shadow-[0_0_24px_rgba(251,191,36,0.58)] border border-yellow-100/80 shrink-0">
+                        🛒
+                    </div>
+                    <div>
+                        <div class="flex items-center gap-2">
+                            <h2 class="font-arcade text-lg sm:text-2xl font-black text-transparent bg-clip-text bg-gradient-to-r from-yellow-200 via-amber-300 to-orange-400 tracking-wider uppercase leading-none">
+                                TIENDA DE OBJETOS
+                            </h2>
+                            <span class="hidden sm:inline-block text-[9px] font-arcade font-black uppercase px-2 py-0.5 rounded-md bg-amber-400/20 border border-amber-400/50 text-amber-300">
+                                TEMPORADA 1
+                            </span>
+                        </div>
+                        <div class="flex items-center gap-2 mt-1.5">
+                            <span class="inline-flex items-center gap-1 text-[11px] font-bold text-cyan-300 bg-cyan-950/75 border border-cyan-400/35 px-2 py-0.5 rounded-md">
+                                <span>⏱️</span>
+                                <span id="shopRotationTimer">Rotación diaria: 23h 59m</span>
+                            </span>
+                            <span id="shopOwnedCounter" class="text-[11px] font-semibold text-slate-300 hidden sm:inline">0 / 11 objetos</span>
+                        </div>
+                    </div>
+                </div>
+
+                <div class="flex items-center gap-2.5 shrink-0">
+                    <!-- Saldo de Monedas estilo Créditos Rocket League -->
+                    <div class="px-3.5 py-2 rounded-2xl bg-slate-950/90 border border-amber-400/65 shadow-[inset_0_0_12px_rgba(251,191,36,0.2)] flex items-center gap-2">
+                        <span class="w-5 h-5 rounded-full bg-gradient-to-br from-yellow-300 to-amber-500 border border-yellow-100 flex items-center justify-center text-[10px] font-black text-amber-950 shadow">$</span>
+                        <span id="shopCoinsDisplay" class="font-arcade text-xs sm:text-base font-black text-amber-300 tracking-wide">0 $</span>
+                    </div>
+                    <button id="closeShopBtn" aria-label="Cerrar tienda" class="w-10 h-10 rounded-2xl bg-slate-900/90 hover:bg-rose-500/25 border border-slate-700 hover:border-rose-400/60 text-slate-300 hover:text-rose-200 flex items-center justify-center font-bold transition cursor-pointer">
+                        ✕
+                    </button>
+                </div>
+            </div>
+
+            <!-- Barra de Navegación: 3 Ventanas (BOLAS, ESTELAS, LOTES) -->
+            <div class="px-4 sm:px-6 pt-3.5 pb-2">
+                <div class="grid grid-cols-3 gap-2 p-1.5 rounded-2xl bg-slate-950/90 border border-slate-800 shadow-inner">
+                    <button id="shopTabBolas" type="button" class="rl-tab-btn active py-2.5 sm:py-3 px-2 rounded-xl font-arcade text-xs sm:text-sm font-black uppercase tracking-wider cursor-pointer flex items-center justify-center gap-1.5">
+                        <span>⚽</span>
+                        <span>BOLAS</span>
+                    </button>
+                    <button id="shopTabEstelas" type="button" class="rl-tab-btn py-2.5 sm:py-3 px-2 rounded-xl font-arcade text-xs sm:text-sm font-bold uppercase tracking-wider text-slate-300 hover:text-white cursor-pointer flex items-center justify-center gap-1.5">
+                        <span>✨</span>
+                        <span>ESTELAS</span>
+                    </button>
+                    <button id="shopTabLotes" type="button" class="rl-tab-btn py-2.5 sm:py-3 px-2 rounded-xl font-arcade text-xs sm:text-sm font-bold uppercase tracking-wider text-slate-300 hover:text-white cursor-pointer flex items-center justify-center gap-1.5">
+                        <span>📦</span>
+                        <span>LOTES</span>
+                    </button>
+                </div>
+            </div>
+
+            <!-- Escaparate de Artículos -->
+            <div id="shopItemsGrid" class="px-4 sm:px-6 pb-5 pt-2 grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-3.5 overflow-y-auto flex-1"></div>
         </div>
     </div>
 
@@ -1887,12 +2071,14 @@
         }
 
         function isSkinUnlocked(skin) {
-            if (skin.specialSource) return unlockedSpecialSkins.includes(skin.id);
+            if (unlockedSpecialSkins.includes(skin.id)) return true;
+            if (skin.specialSource) return false;
             return playerLevel >= skin.unlockLevel;
         }
 
         function isTrailUnlocked(trail) {
-            if (trail.specialSource) return unlockedSpecialTrails.includes(trail.id);
+            if (unlockedSpecialTrails.includes(trail.id)) return true;
+            if (trail.specialSource) return false;
             return playerLevel >= trail.unlockLevel;
         }
 
@@ -2043,7 +2229,7 @@
 
         // Controlador exclusivo de pantallas para evitar superposición de menús y modales
         function showScreen(screenName) {
-            const allModals = [skinsModal, missionsModal, chestModal, dailyModal, adventModal, seasonPassModal, compModal, chooseNameModal];
+            const allModals = [skinsModal, shopModal, missionsModal, chestModal, dailyModal, adventModal, seasonPassModal, compModal, chooseNameModal];
             allModals.forEach(m => m.classList.add('hidden'));
 
             if (screenName === 'MENU') {
@@ -2053,6 +2239,7 @@
             } else {
                 mainMenu.classList.add('hidden', 'opacity-0', 'pointer-events-none');
                 if (screenName === 'SKINS') skinsModal.classList.remove('hidden');
+                else if (screenName === 'SHOP') shopModal.classList.remove('hidden');
                 else if (screenName === 'MISSIONS') missionsModal.classList.remove('hidden');
                 else if (screenName === 'CHEST') chestModal.classList.remove('hidden');
                 else if (screenName === 'DAILY') dailyModal.classList.remove('hidden');
@@ -4649,6 +4836,325 @@
         }
 
         // ==========================================
+        // 13B. TIENDA ESTILO ROCKET LEAGUE (BOLAS, ESTELAS, LOTES)
+        // ==========================================
+        const SHOP_CATALOG = {
+            bolas: [
+                { id: 'beach', type: 'SKIN', name: 'Playa Tropical', rarity: 'Raro', price: 120, tagline: 'Estilo veraniego clásico', featured: false },
+                { id: 'football', type: 'SKIN', name: 'Balón Oficial', rarity: 'Épico', price: 220, tagline: 'Edición estadio profesional', featured: true },
+                { id: 'tennis', type: 'SKIN', name: 'Tenis Pro', rarity: 'Raro', price: 150, tagline: 'Alta visibilidad en pista', featured: false },
+                { id: 'basketball', type: 'SKIN', name: 'All-Star Basket', rarity: 'Épico', price: 240, tagline: 'Agarre y giro explosivo', featured: false },
+                { id: 'goldstar', type: 'SKIN', name: 'Estrella Dorada', rarity: 'Legendario', price: 450, tagline: 'Brillo supremo de campeón', featured: true }
+            ],
+            estelas: [
+                { id: 'fire', type: 'TRAIL', name: 'Estela Fuego', rarity: 'Raro', price: 100, icon: '🔥', color: '#f97316', tagline: 'Rastro ígneo incandescente', featured: false },
+                { id: 'electric', type: 'TRAIL', name: 'Estela Rayos', rarity: 'Épico', price: 200, icon: '⚡', color: '#38bdf8', tagline: 'Descarga de alto voltaje', featured: true },
+                { id: 'rainbow', type: 'TRAIL', name: 'Estela Arcoíris', rarity: 'Legendario', price: 400, icon: '🌈', color: '#facc15', tagline: 'Espectro prismático total', featured: true }
+            ],
+            lotes: [
+                {
+                    id: 'pack_campeon',
+                    type: 'BUNDLE',
+                    name: 'Lote Campeón Deportivo',
+                    rarity: 'Épico',
+                    price: 360,
+                    originalPrice: 460,
+                    discountPct: '-22%',
+                    desc: 'Balón Oficial + All-Star Basket + 150 XP',
+                    skins: ['football', 'basketball'],
+                    trails: [],
+                    bonusXp: 150,
+                    featured: true
+                },
+                {
+                    id: 'pack_tormenta_dorada',
+                    type: 'BUNDLE',
+                    name: 'Lote Tormenta Dorada',
+                    rarity: 'Legendario',
+                    price: 680,
+                    originalPrice: 850,
+                    discountPct: '-20%',
+                    desc: 'Estrella Dorada + Estela Arcoíris + 300 XP',
+                    skins: ['goldstar'],
+                    trails: ['rainbow'],
+                    bonusXp: 300,
+                    featured: true
+                },
+                {
+                    id: 'pack_verano_fuego',
+                    type: 'BUNDLE',
+                    name: 'Lote Verano Ardiente',
+                    rarity: 'Raro',
+                    price: 180,
+                    originalPrice: 220,
+                    discountPct: '-18%',
+                    desc: 'Playa Tropical + Estela Fuego',
+                    skins: ['beach'],
+                    trails: ['fire'],
+                    bonusXp: 0,
+                    featured: false
+                }
+            ]
+        };
+
+        let activeShopTab = 'bolas';
+        let shopPreviewCanvases = [];
+        let shopAnimFrameId = null;
+        let shopPreviewAngle = 0;
+
+        const shopModal = document.getElementById('shopModal');
+        const shopItemsGrid = document.getElementById('shopItemsGrid');
+        const shopCoinsDisplay = document.getElementById('shopCoinsDisplay');
+        const shopOwnedCounter = document.getElementById('shopOwnedCounter');
+        const shopRotationTimer = document.getElementById('shopRotationTimer');
+        const shopTabBolas = document.getElementById('shopTabBolas');
+        const shopTabEstelas = document.getElementById('shopTabEstelas');
+        const shopTabLotes = document.getElementById('shopTabLotes');
+
+        function updateShopCountdown() {
+            if (!shopRotationTimer) return;
+            const now = new Date();
+            const midnight = new Date(now);
+            midnight.setHours(24, 0, 0, 0);
+            const diff = Math.max(0, midnight - now);
+            const hrs = Math.floor(diff / 3600000);
+            const mins = Math.floor((diff % 3600000) / 60000);
+            const secs = Math.floor((diff % 60000) / 1000);
+            shopRotationTimer.textContent = `Rotación diaria: ${String(hrs).padStart(2, '0')}h ${String(mins).padStart(2, '0')}m ${String(secs).padStart(2, '0')}s`;
+        }
+        setInterval(updateShopCountdown, 1000);
+        updateShopCountdown();
+
+        function animateShopCanvases() {
+            if (shopModal.classList.contains('hidden')) {
+                shopAnimFrameId = null;
+                return;
+            }
+            shopPreviewAngle += 0.035;
+            for (const entry of shopPreviewCanvases) {
+                const { canvas, skinId, cx, cy, r } = entry;
+                const c2d = canvas.getContext('2d');
+                c2d.clearRect(0, 0, canvas.width, canvas.height);
+                renderBallSkin(c2d, skinId, cx, cy, r, shopPreviewAngle, shopPreviewAngle * 2);
+            }
+            shopAnimFrameId = requestAnimationFrame(animateShopCanvases);
+        }
+
+        function isShopItemOwned(item) {
+            if (item.type === 'SKIN') {
+                const s = SKINS.find(x => x.id === item.id);
+                return s ? isSkinUnlocked(s) : unlockedSpecialSkins.includes(item.id);
+            }
+            if (item.type === 'TRAIL') {
+                const t = TRAILS.find(x => x.id === item.id);
+                return t ? isTrailUnlocked(t) : unlockedSpecialTrails.includes(item.id);
+            }
+            if (item.type === 'BUNDLE') {
+                const allSkinsOwned = item.skins.every(id => {
+                    const s = SKINS.find(x => x.id === id);
+                    return s ? isSkinUnlocked(s) : unlockedSpecialSkins.includes(id);
+                });
+                const allTrailsOwned = item.trails.every(id => {
+                    const t = TRAILS.find(x => x.id === id);
+                    return t ? isTrailUnlocked(t) : unlockedSpecialTrails.includes(id);
+                });
+                return allSkinsOwned && allTrailsOwned;
+            }
+            return false;
+        }
+
+        function purchaseShopItem(item) {
+            if (isShopItemOwned(item)) return;
+            if (playerCoins < item.price) {
+                sound.playLocked();
+                showBanner('MONEDAS INSUFICIENTES', `Necesitas ${item.price} $ para comprar "${item.name}"`, 'warning');
+                return;
+            }
+
+            playerCoins -= item.price;
+
+            if (item.type === 'SKIN') {
+                if (!unlockedSpecialSkins.includes(item.id)) unlockedSpecialSkins.push(item.id);
+                selectedSkinId = item.id;
+            } else if (item.type === 'TRAIL') {
+                if (!unlockedSpecialTrails.includes(item.id)) unlockedSpecialTrails.push(item.id);
+                selectedTrailId = item.id;
+            } else if (item.type === 'BUNDLE') {
+                item.skins.forEach(sId => { if (!unlockedSpecialSkins.includes(sId)) unlockedSpecialSkins.push(sId); });
+                item.trails.forEach(tId => { if (!unlockedSpecialTrails.includes(tId)) unlockedSpecialTrails.push(tId); });
+                if (item.skins.length > 0) selectedSkinId = item.skins[0];
+                if (item.trails.length > 0) selectedTrailId = item.trails[0];
+                if (item.bonusXp > 0) addXP(item.bonusXp, false);
+            }
+
+            sound.playLevelUp();
+            saveAllProgress();
+            updateCoinsUI();
+            buildCustomizationGrid();
+            renderShopModal();
+            showBanner('¡OBJETO ADQUIRIDO!', `"${item.name}" se ha añadido y equipado`, 'success');
+        }
+
+        function getRarityVisualMeta(rarity) {
+            if (rarity === 'Legendario') {
+                return { cardClass: 'rl-card-legendario', pedestalColor: '#facc15', glowBg: 'rgba(250, 204, 21, 0.16)' };
+            }
+            if (rarity === 'Épico') {
+                return { cardClass: 'rl-card-epico', pedestalColor: '#c084fc', glowBg: 'rgba(192, 132, 252, 0.16)' };
+            }
+            return { cardClass: 'rl-card-raro', pedestalColor: '#38bdf8', glowBg: 'rgba(56, 189, 248, 0.15)' };
+        }
+
+        function renderShopModal() {
+            if (!shopCoinsDisplay || !shopItemsGrid) return;
+            shopCoinsDisplay.textContent = `${playerCoins} $`;
+            shopItemsGrid.innerHTML = '';
+            shopPreviewCanvases = [];
+
+            const allShopItems = [...SHOP_CATALOG.bolas, ...SHOP_CATALOG.estelas, ...SHOP_CATALOG.lotes];
+            const ownedTotal = allShopItems.filter(isShopItemOwned).length;
+            if (shopOwnedCounter) {
+                shopOwnedCounter.textContent = `${ownedTotal} / ${allShopItems.length} en propiedad`;
+            }
+
+            const tabs = [
+                { el: shopTabBolas, key: 'bolas' },
+                { el: shopTabEstelas, key: 'estelas' },
+                { el: shopTabLotes, key: 'lotes' }
+            ];
+            tabs.forEach(t => {
+                if (!t.el) return;
+                if (t.key === activeShopTab) {
+                    t.el.className = 'rl-tab-btn active py-2.5 sm:py-3 px-2 rounded-xl font-arcade text-xs sm:text-sm font-black uppercase tracking-wider cursor-pointer flex items-center justify-center gap-1.5';
+                } else {
+                    t.el.className = 'rl-tab-btn py-2.5 sm:py-3 px-2 rounded-xl font-arcade text-xs sm:text-sm font-bold uppercase tracking-wider text-slate-300 hover:text-white hover:bg-slate-900/70 cursor-pointer flex items-center justify-center gap-1.5';
+                }
+            });
+
+            shopItemsGrid.className = activeShopTab === 'lotes'
+                ? 'px-4 sm:px-6 pb-5 pt-2 grid grid-cols-1 md:grid-cols-3 gap-4 overflow-y-auto flex-1'
+                : 'px-4 sm:px-6 pb-5 pt-2 grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-3.5 overflow-y-auto flex-1';
+
+            const items = SHOP_CATALOG[activeShopTab] || [];
+            items.forEach(item => {
+                const owned = isShopItemOwned(item);
+                const canAfford = playerCoins >= item.price;
+                const rStyle = RARITY_STYLES[item.rarity] || RARITY_STYLES['Común'];
+                const meta = getRarityVisualMeta(item.rarity);
+
+                const card = document.createElement('div');
+                card.className = `rl-item-card ${meta.cardClass} p-3.5 flex flex-col justify-between gap-3`;
+
+                // Fila superior: Etiqueta de Rareza + Destacado / Descuento
+                const topRow = document.createElement('div');
+                topRow.className = 'flex items-center justify-between gap-1.5 z-10';
+                let rightBadge = '';
+                if (item.discountPct && !owned) {
+                    rightBadge = `<span class="text-[10px] font-arcade font-black uppercase px-2 py-0.5 rounded-md bg-emerald-400 text-slate-950 shadow">${item.discountPct}</span>`;
+                } else if (item.featured) {
+                    rightBadge = `<span class="text-[9px] font-arcade font-black uppercase px-2 py-0.5 rounded-md bg-amber-400/20 border border-amber-400/60 text-amber-300">★ DESTACADO</span>`;
+                }
+                topRow.innerHTML = `
+                    <span class="text-[9px] font-arcade font-extrabold uppercase tracking-wider px-2.5 py-0.5 rounded-full border ${rStyle.pillClass}">${rStyle.badge}</span>
+                    ${rightBadge}
+                `;
+                card.appendChild(topRow);
+
+                // Escenario Pedestal 3D de Exhibición
+                const stage = document.createElement('div');
+                stage.className = 'rl-pedestal-stage';
+                stage.style.background = `radial-gradient(circle at 50% 42%, ${meta.glowBg} 0%, rgba(9, 13, 22, 0.78) 78%)`;
+
+                const ring = document.createElement('div');
+                ring.className = 'rl-pedestal-ring';
+                ring.style.color = meta.pedestalColor;
+                stage.appendChild(ring);
+
+                const itemHolder = document.createElement('div');
+                itemHolder.className = 'rl-float-item relative z-10 flex items-center justify-center';
+
+                if (item.type === 'SKIN') {
+                    const c = document.createElement('canvas');
+                    c.width = 84; c.height = 84;
+                    renderBallSkin(c.getContext('2d'), item.id, 42, 42, 26, 0.35, 0.6);
+                    shopPreviewCanvases.push({ canvas: c, skinId: item.id, cx: 42, cy: 42, r: 26 });
+                    itemHolder.appendChild(c);
+                } else if (item.type === 'TRAIL') {
+                    const orb = document.createElement('div');
+                    orb.className = 'w-16 h-16 rounded-2xl bg-slate-900/90 border border-white/15 flex items-center justify-center text-4xl shadow-lg';
+                    orb.style.boxShadow = `0 0 24px ${item.color || meta.pedestalColor}55`;
+                    orb.textContent = item.icon;
+                    itemHolder.appendChild(orb);
+                } else {
+                    const bundleRow = document.createElement('div');
+                    bundleRow.className = 'flex items-center justify-center gap-2 px-2';
+                    item.skins.forEach(sId => {
+                        const c = document.createElement('canvas');
+                        c.width = 62; c.height = 62;
+                        renderBallSkin(c.getContext('2d'), sId, 31, 31, 20, 0.3, 0.5);
+                        shopPreviewCanvases.push({ canvas: c, skinId: sId, cx: 31, cy: 31, r: 20 });
+                        bundleRow.appendChild(c);
+                    });
+                    item.trails.forEach(tId => {
+                        const trObj = TRAILS.find(x => x.id === tId);
+                        const d = document.createElement('div');
+                        d.className = 'w-12 h-12 rounded-xl bg-slate-900/90 border border-white/15 flex items-center justify-center text-2xl shadow-md';
+                        d.textContent = trObj ? trObj.icon : '✨';
+                        bundleRow.appendChild(d);
+                    });
+                    if (item.bonusXp > 0) {
+                        const xpChip = document.createElement('div');
+                        xpChip.className = 'px-2 py-1 rounded-lg bg-cyan-500/20 border border-cyan-400/50 font-arcade text-[10px] font-black text-cyan-300';
+                        xpChip.textContent = `+${item.bonusXp} XP`;
+                        bundleRow.appendChild(xpChip);
+                    }
+                    itemHolder.appendChild(bundleRow);
+                }
+                stage.appendChild(itemHolder);
+                card.appendChild(stage);
+
+                // Información del Artículo
+                const infoBox = document.createElement('div');
+                infoBox.className = 'text-center z-10 px-1';
+                const title = document.createElement('h3');
+                title.className = `font-arcade text-sm font-black tracking-wide ${rStyle.textClass}`;
+                title.textContent = item.name;
+                infoBox.appendChild(title);
+
+                const sub = document.createElement('p');
+                sub.className = 'text-[11px] text-slate-300/90 mt-0.5 leading-snug';
+                sub.textContent = item.desc || item.tagline || '';
+                infoBox.appendChild(sub);
+                card.appendChild(infoBox);
+
+                // Botón de Compra / Estado
+                const buyBtn = document.createElement('button');
+                buyBtn.type = 'button';
+                buyBtn.className = 'z-10';
+                if (owned) {
+                    buyBtn.disabled = true;
+                    buyBtn.className = 'w-full py-2.5 rounded-xl font-arcade text-xs font-extrabold uppercase tracking-wider bg-emerald-500/15 border border-emerald-400/50 text-emerald-300 flex items-center justify-center gap-1.5 cursor-default';
+                    buyBtn.innerHTML = '<span>✓</span><span>EN PROPIEDAD</span>';
+                } else {
+                    buyBtn.className = canAfford
+                        ? 'rl-buy-btn w-full py-2.5 rounded-xl font-arcade text-xs font-black uppercase tracking-wider text-slate-950 cursor-pointer flex items-center justify-center gap-2'
+                        : 'w-full py-2.5 rounded-xl font-arcade text-xs font-bold uppercase tracking-wider bg-slate-800/90 border border-slate-700 text-slate-400 hover:border-rose-400/50 hover:text-rose-300 transition cursor-pointer flex items-center justify-center gap-2';
+                    buyBtn.innerHTML = item.originalPrice
+                        ? `<span class="line-through opacity-70 text-[10px]">${item.originalPrice} $</span><span>💰 ${item.price} $</span>`
+                        : `<span>💰 ${item.price} $</span>`;
+                    buyBtn.addEventListener('click', () => purchaseShopItem(item));
+                }
+                card.appendChild(buyBtn);
+
+                shopItemsGrid.appendChild(card);
+            });
+
+            if (!shopAnimFrameId && !shopModal.classList.contains('hidden')) {
+                shopAnimFrameId = requestAnimationFrame(animateShopCanvases);
+            }
+        }
+
+        // ==========================================
         // 14. PANTALLA DE CARGA INICIAL Y FLUJO AUTH
         // ==========================================
         function runInitialLoadingSequence() {
@@ -5037,6 +5543,7 @@
 
         function areAllModalsClosed() {
             return skinsModal.classList.contains('hidden') &&
+                shopModal.classList.contains('hidden') &&
                 missionsModal.classList.contains('hidden') &&
                 chestModal.classList.contains('hidden') &&
                 dailyModal.classList.contains('hidden') &&
@@ -5077,6 +5584,19 @@
             buildCustomizationGrid();
             showScreen('SKINS');
         });
+        document.getElementById('openShopBtn').addEventListener('click', () => {
+            sound.playSelect();
+            renderShopModal();
+            showScreen('SHOP');
+        });
+        document.getElementById('closeShopBtn').addEventListener('click', () => {
+            sound.playSelect();
+            showScreen('MENU');
+        });
+        shopTabBolas.addEventListener('click', () => { activeShopTab = 'bolas'; sound.playSelect(); renderShopModal(); });
+        shopTabEstelas.addEventListener('click', () => { activeShopTab = 'estelas'; sound.playSelect(); renderShopModal(); });
+        shopTabLotes.addEventListener('click', () => { activeShopTab = 'lotes'; sound.playSelect(); renderShopModal(); });
+
         tabSkinsBtn.addEventListener('click', () => { activeCustomTab = 'SKINS'; sound.playSelect(); buildCustomizationGrid(); });
         tabTrailsBtn.addEventListener('click', () => { activeCustomTab = 'TRAILS'; sound.playSelect(); buildCustomizationGrid(); });
         closeSkinsBtn.addEventListener('click', () => { sound.playSelect(); showScreen('MENU'); });
